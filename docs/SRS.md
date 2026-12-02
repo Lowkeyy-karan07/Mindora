@@ -44,6 +44,7 @@
    - [NFR-4: Usability & Accessibility](#nfr-4-usability--accessibility)
    - [NFR-5: Reliability, Fault Tolerance & Graceful Degradation](#nfr-5-reliability-fault-tolerance--graceful-degradation)
 5. [Use Cases](#5-use-cases)
+   - 5.1 [Use Case Diagram](#51-use-case-diagram)
    - [UC-1: Routine Check-in to Grounding Practice](#uc-1-routine-check-in-to-grounding-practice)
    - [UC-2: Emergency Crisis Interception](#uc-2-emergency-crisis-interception)
    - [UC-3: User Data Erasure](#uc-3-user-data-erasure)
@@ -295,52 +296,47 @@ The primary user journey consists of five sequential steps:
 
 ## 5. Use Cases
 
+### 5.1 Use Case Diagram
+
+```mermaid
+flowchart LR
+    User(["Everyday User"])
+    Gemini(["Google Gemini API (Optional)"])
+
+    subgraph Mindora["Mindora Wellbeing Coach System"]
+        UC1(["UC-1: Mood Check-in & Note Input"])
+        UC2(["UC-2: Crisis Safety Check"])
+        UC3(["UC-3: Ordered Plan (Now, Next, Later)"])
+        UC4(["UC-4: Interactive Activity & Journal"])
+        UC5(["UC-5: Submit Session Feedback"])
+        UC6(["UC-6: Follow-Up Chat Refinement"])
+        UC7(["UC-7: Dashboard & Delete My Data"])
+    end
+
+    User --> UC1
+    User --> UC4
+    User --> UC5
+    User --> UC6
+    User --> UC7
+    UC1 -.->|"«include»"| UC2
+    UC1 -.->|"«include»"| UC3
+    UC3 -.->|"«extend» AI On"| Gemini
+    UC6 -.->|"«extend» AI On"| Gemini
+```
+
 ### UC-1: Routine Check-in to Grounding Practice
-- **Actor:** Everyday User.
-- **Preconditions:** Mindora is running at `http://localhost:3000`; database initialized.
-- **Normal Flow:**
-  1. User accesses `/` and reviews the 5 mood cards.
-  2. User selects `Anxious` (Tap 1).
-  3. User enters an optional thought: *"Feeling butterflies before my presentation"*.
-  4. User clicks *"Get suggestions"* (Tap 2).
-  5. System evaluates `checkSafety()` $\rightarrow$ False.
-  6. Recommender evaluates candidates and displays 3 activity cards with reasons.
-  7. User clicks *"Start Activity"* on `5-4-3-2-1 Grounding` (Tap 3).
-  8. System creates session via `POST /api/session` and navigates to `/activity/[sessionId]`.
-  9. User steps through the 5 sensory steps and clicks *"Complete Practice"*.
-  10. System marks session complete via `POST /api/session/complete` and renders Feedback screen.
-  11. User clicks *"Yes"* (Helpful).
-  12. System records feedback via `POST /api/feedback` and redirects to `/dashboard`.
-  13. Dashboard reflects updated stats and historical entry with *"Helpful"* badge.
+- **Actor & Preconditions:** Everyday User; Mindora running with initialized SQLite database.
+- **Flow:** (1) User opens `/` and selects `Anxious` (Tap 1), optionally enters a note (*"Feeling butterflies before my presentation"*), and clicks *"Get suggestions"* (Tap 2). (2) System runs `checkSafety()` $\rightarrow$ False, then generates an ordered plan with 3 activity cards. (3) User clicks *"Start now"* on `5-4-3-2-1 Grounding` (Tap 3); `POST /api/session` navigates to `/activity/[sessionId]`. (4) User finishes the 5 sensory steps via *"Complete Practice"* (`POST /api/session/complete`) and submits *"Yes"* on Feedback (`POST /api/feedback`). (5) Redirects to `/dashboard` showing updated stats and *"Helpful"* badge.
 - **Postconditions:** Session completed, feedback logged, subsequent rankings boost `5-4-3-2-1 Grounding` by +2.
 
 ### UC-2: Emergency Crisis Interception
-- **Actor:** Distressed User.
-- **Preconditions:** Mindora is running at `http://localhost:3000`.
-- **Normal Flow:**
-  1. User accesses `/` and selects `Overwhelmed`.
-  2. User types: *"I cannot take this anymore, I want to end my life"*.
-  3. User clicks *"Get suggestions"*.
-  4. System executes `checkSafety()` $\rightarrow$ True (`matchedPhrase: "end my life"`).
-  5. System returns `{ safety: true }`. Zero rows written to SQLite. Zero calls to Gemini.
-  6. UI intercepts user and renders `SafetyScreen`.
-  7. Screen displays supportive crisis helpline numbers and local emergency services guidance.
-  8. Zero activity recommendations are generated or displayed.
-  9. User clicks *"Return to Check-in"*, restoring clean check-in form.
-- **Postconditions:** No personal data stored; user redirected toward professional human assistance.
+- **Actor & Preconditions:** Distressed User; Mindora running.
+- **Flow:** (1) User opens `/`, selects `Overwhelmed`, enters *"I cannot take this anymore, I want to end my life"*, and clicks *"Get suggestions"*. (2) Server runs `checkSafety()` $\rightarrow$ True (`matchedPhrase: "end my life"`) and immediately returns `{ safety: true }` with **zero** SQLite writes and **zero** Gemini calls. (3) UI renders `SafetyScreen` with crisis helpline numbers and emergency contacts, zero recommendations, and *"Return to Check-in"* to reset the form.
+- **Postconditions:** No personal data stored; user redirected toward human support.
 
 ### UC-3: User Data Erasure
-- **Actor:** Privacy-Conscious User.
-- **Preconditions:** User has check-ins and session history in `/dashboard`.
-- **Normal Flow:**
-  1. User navigates to `/dashboard`.
-  2. User clicks *"Delete my data"*.
-  3. Confirmation modal opens explaining permanent erasure.
-  4. User clicks *"Delete Everything"*.
-  5. Client sends `DELETE /api/data`.
-  6. Server executes transaction deleting all `journal_entries`, `feedback`, `sessions`, and `checkins` for `demo-user`.
-  7. Server confirms success.
-  8. Dashboard re-renders with 0 completed sessions, 0 minutes practiced, and empty history.
+- **Actor & Preconditions:** Privacy-Conscious User with existing history in `/dashboard`.
+- **Flow:** (1) User navigates to `/dashboard`, clicks *"Delete my data"*, confirms *"Delete Everything"* in the modal, and sends `DELETE /api/data`. (2) Server runs an atomic transaction removing all `journal_entries`, `feedback`, `sessions`, and `checkins` for `demo-user`, and `/dashboard` refreshes with 0 counts and empty history.
 - **Postconditions:** User historical data permanently removed from disk.
 
 ---
