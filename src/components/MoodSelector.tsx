@@ -1,116 +1,86 @@
 'use client';
 
 import React from 'react';
-import { Mood, MOODS } from '@/types';
+import { Mood } from '@/types';
 
-interface MoodSelectorProps {
+export interface MoodSelectorProps {
   selectedMood: Mood | null;
   onSelectMood: (mood: Mood) => void;
 }
 
-interface MoodConfig {
-  mood: Mood;
-  label: string;
-  emoji: string;
-  description: string;
-  activeColor: string;
-  borderColor: string;
-  bgGradient: string;
-  badgeBg: string;
-}
-
-const MOOD_CONFIGS: Record<Mood, MoodConfig> = {
-  Anxious: {
-    mood: 'Anxious',
+const MOODS: { value: Mood; label: string; dot: string; description: string }[] = [
+  {
+    value: 'Anxious',
     label: 'Anxious',
-    emoji: '🌪️',
-    description: 'Racing thoughts, fluttery nerves, tension',
-    activeColor: 'border-amber-400 bg-amber-50/90 text-amber-950 ring-2 ring-amber-400/60 shadow-sm',
-    borderColor: 'border-amber-200/80 hover:border-amber-300 hover:bg-amber-50/50',
-    bgGradient: 'from-amber-50 to-orange-50/50',
-    badgeBg: 'bg-amber-100 text-amber-800',
+    dot: 'bg-[#fde68a]',
+    description: 'Thoughts feel restless or uneasy tonight.',
   },
-  Stressed: {
-    mood: 'Stressed',
+  {
+    value: 'Stressed',
     label: 'Stressed',
-    emoji: '⚡',
-    description: 'Pressure, tight shoulders, busy mind',
-    activeColor: 'border-indigo-400 bg-indigo-50/90 text-indigo-950 ring-2 ring-indigo-400/60 shadow-sm',
-    borderColor: 'border-indigo-200/80 hover:border-indigo-300 hover:bg-indigo-50/50',
-    bgGradient: 'from-indigo-50 to-violet-50/50',
-    badgeBg: 'bg-indigo-100 text-indigo-800',
+    dot: 'bg-[#fca5a5]',
+    description: 'Carrying tension or tight deadline pressure.',
   },
-  Sad: {
-    mood: 'Sad',
+  {
+    value: 'Sad',
     label: 'Sad',
-    emoji: '🌧️',
-    description: 'Heavy heart, low energy, quiet gloom',
-    activeColor: 'border-sky-400 bg-sky-50/90 text-sky-950 ring-2 ring-sky-400/60 shadow-sm',
-    borderColor: 'border-sky-200/80 hover:border-sky-300 hover:bg-sky-50/50',
-    bgGradient: 'from-sky-50 to-blue-50/50',
-    badgeBg: 'bg-sky-100 text-sky-800',
+    dot: 'bg-[#7aa2ff]',
+    description: 'Low energy, heavy-hearted, or subdued.',
   },
-  Overwhelmed: {
-    mood: 'Overwhelmed',
+  {
+    value: 'Overwhelmed',
     label: 'Overwhelmed',
-    emoji: '🌊',
-    description: 'Too much to carry, stuck or scattered',
-    activeColor: 'border-teal-400 bg-teal-50/90 text-teal-950 ring-2 ring-teal-400/60 shadow-sm',
-    borderColor: 'border-teal-200/80 hover:border-teal-300 hover:bg-teal-50/50',
-    bgGradient: 'from-teal-50 to-cyan-50/50',
-    badgeBg: 'bg-teal-100 text-teal-800',
+    dot: 'bg-[#c4b5fd]',
+    description: 'Too many demands pulling at once.',
   },
-  Okay: {
-    mood: 'Okay',
+  {
+    value: 'Okay',
     label: 'Okay',
-    emoji: '🌱',
-    description: 'Steady, neutral, looking to stay centered',
-    activeColor: 'border-emerald-400 bg-emerald-50/90 text-emerald-950 ring-2 ring-emerald-400/60 shadow-sm',
-    borderColor: 'border-emerald-200/80 hover:border-emerald-300 hover:bg-emerald-50/50',
-    bgGradient: 'from-emerald-50 to-teal-50/50',
-    badgeBg: 'bg-emerald-100 text-emerald-800',
+    dot: 'bg-[#6ee7b7]',
+    description: 'Steady tonight, seeking a quiet check-in.',
   },
-};
+];
 
 export function MoodSelector({ selectedMood, onSelectMood }: MoodSelectorProps) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3" role="radiogroup" aria-label="Select your current mood">
+    <div
+      className="flex flex-wrap gap-2"
+      role="radiogroup"
+      aria-label="How are you feeling right now?"
+    >
       {MOODS.map((mood) => {
-        const config = MOOD_CONFIGS[mood];
-        const isSelected = selectedMood === mood;
-
+        const isSelected = selectedMood === mood.value;
         return (
           <button
-            key={mood}
+            key={mood.value}
             type="button"
             role="radio"
             aria-checked={isSelected}
-            onClick={() => onSelectMood(mood)}
+            onClick={() => onSelectMood(mood.value)}
             className={`
-              relative flex flex-col items-center justify-between p-3.5 sm:p-4 rounded-2xl border text-center transition-all duration-200
-              focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500
-              motion-reduce:transition-none
+              text-left rounded-2xl border transition-all duration-300 motion-reduce:transition-none cursor-pointer
+              focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1020] focus-visible:ring-[#7aa2ff]
               ${
                 isSelected
-                  ? config.activeColor
-                  : `bg-white text-slate-700 ${config.borderColor}`
+                  ? 'basis-full px-4 py-3.5 bg-[#1b2548] border-[#7aa2ff] shadow-[0_0_24px_-8px_rgba(122,162,255,0.55)]'
+                  : 'px-3.5 py-2.5 bg-[#0b1020]/70 border-[#2a3560] hover:border-[#7aa2ff]/60 hover:bg-[#1a2347]/70'
               }
             `}
           >
-            <div className="text-2xl sm:text-3xl mb-1.5 motion-safe:hover:scale-110 transition-transform">
-              {config.emoji}
-            </div>
-            <div className="font-semibold text-sm sm:text-base tracking-tight mb-1">
-              {config.label}
-            </div>
-            <div className="text-[11px] leading-snug text-slate-500 hidden sm:block">
-              {config.description}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span aria-hidden="true" className={`w-2 h-2 rounded-full ${mood.dot}`} />
+                <span className="font-semibold text-sm text-[#e8ecff]">{mood.label}</span>
+              </div>
+              {isSelected && (
+                <span className="text-[11px] font-semibold text-[#fde68a]">Selected</span>
+              )}
             </div>
 
             {isSelected && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] shadow">
-                ✓
-              </span>
+              <p className="mt-1.5 text-xs text-[#9aa6d1] leading-relaxed">
+                {mood.description}
+              </p>
             )}
           </button>
         );

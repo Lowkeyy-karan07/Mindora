@@ -33,10 +33,10 @@ interface RecommendationsViewProps {
 }
 
 const QUICK_CHIPS = [
-  'Shorter please',
-  'No breathing exercises',
-  'Something different',
-  'Why these?',
+  { display: 'Shorter', send: 'Shorter please', aria: 'Shorter please' },
+  { display: 'No breathing', send: 'No breathing exercises', aria: 'No breathing exercises' },
+  { display: 'Something different', send: 'Something different', aria: 'Something different' },
+  { display: 'Why these?', send: 'Why these?', aria: 'Why these?' },
 ];
 
 const ACTIVE_PLAN_STORAGE_KEY = 'mindora_active_plan';
@@ -60,8 +60,9 @@ export function RecommendationsView({
   const router = useRouter();
   const [startingActivityId, setStartingActivityId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [windDownMode, setWindDownMode] = useState<boolean>(false);
+  const [completedLaterSteps, setCompletedLaterSteps] = useState<Record<number, boolean>>({});
 
-  // Build initial "now" and "next" items from plan (with fallback to flat recommendations)
   const fallbackNow: PlanNowItem | undefined =
     plan?.now ||
     (recommendations[0]
@@ -223,7 +224,6 @@ export function RecommendationsView({
       let updatedNowState = currentNow;
       let updatedNextState = currentNext;
 
-      // Update ONLY Right now and Next in place; never touch Situation or Later
       if (data.now) {
         updatedNowState = data.now;
         setCurrentNow(data.now);
@@ -274,15 +274,35 @@ export function RecommendationsView({
   const getTypeBadge = (type: string) => {
     switch (type) {
       case 'breathing':
-        return { label: 'Breathing', color: 'bg-sky-50 text-sky-700 border-sky-200', icon: '🌬️' };
+        return {
+          label: 'Breathing',
+          color: 'bg-[#7aa2ff]/15 text-[#e8ecff] border-[#7aa2ff]/40',
+          icon: '🌬️',
+        };
       case 'grounding':
-        return { label: 'Grounding', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: '🌿' };
+        return {
+          label: 'Grounding',
+          color: 'bg-emerald-500/15 text-emerald-100 border-emerald-400/35',
+          icon: '🌿',
+        };
       case 'journaling':
-        return { label: 'Journaling', color: 'bg-amber-50 text-amber-700 border-amber-200', icon: '📝' };
+        return {
+          label: 'Journaling',
+          color: 'bg-[#fde68a]/15 text-[#fde68a] border-[#fde68a]/35',
+          icon: '📝',
+        };
       case 'break':
-        return { label: 'Quick Break', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: '☕' };
+        return {
+          label: 'Quick Break',
+          color: 'bg-indigo-500/20 text-[#e8ecff] border-indigo-400/40',
+          icon: '☕',
+        };
       default:
-        return { label: type, color: 'bg-slate-50 text-slate-700 border-slate-200', icon: '✨' };
+        return {
+          label: type,
+          color: 'bg-[#151c36] text-[#e8ecff] border-[#2a3560]',
+          icon: '✨',
+        };
     }
   };
 
@@ -298,82 +318,104 @@ export function RecommendationsView({
   const laterSource = plan?.later?.by || sitSource;
   const isNoteInterpreted = Boolean(
     hasNote &&
-      (plan?.note_interpreted ??
-        (ackSource === 'ai' || sitSource === 'ai'))
+      (plan?.note_interpreted ?? (ackSource === 'ai' || sitSource === 'ai'))
   );
 
+  const anyLaterChecked = Object.values(completedLaterSteps).some(Boolean);
+  // Active stop: 0 = Right now, 1 = Next, 2 = Later today
+  const activeStopIndex = anyLaterChecked ? 2 : nowDone ? 1 : 0;
+  const timelineFillHeight = activeStopIndex === 2 ? '92%' : activeStopIndex === 1 ? '54%' : '18%';
+
   return (
-    <div className="space-y-6">
-      <div className="text-center space-y-1.5">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-          Your personal wellbeing plan
-        </h2>
-        {hasNote && isNoteInterpreted && (
-          <p className="text-slate-600 text-xs sm:text-sm font-medium">
-            Based on what you wrote and how you feel
-          </p>
-        )}
-        {hasNote && !isNoteInterpreted && (
-          <p className="text-slate-600 text-xs sm:text-sm font-medium">
-            Turn on AI mode to get suggestions based on your note.
-          </p>
-        )}
+    <div
+      className={`space-y-6 animate-night-in rounded-3xl transition-colors duration-300 motion-reduce:transition-none ${
+        windDownMode ? 'night-winddown-dim p-3 sm:p-5 border border-[#2a3560]' : ''
+      }`}
+    >
+      {/* Header + Sleep Wind-down Toggle */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#e8ecff]">
+            Your personal wellbeing plan
+          </h2>
+          {hasNote && isNoteInterpreted && (
+            <p className="text-[#9aa6d1] text-xs sm:text-sm font-medium">
+              Based on what you wrote and how you feel
+            </p>
+          )}
+          {hasNote && !isNoteInterpreted && (
+            <p className="text-[#9aa6d1] text-xs sm:text-sm font-medium">
+              Turn on AI mode to get suggestions based on your note.
+            </p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          aria-pressed={windDownMode}
+          onClick={() => setWindDownMode((v) => !v)}
+          className={`self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7aa2ff] cursor-pointer ${
+            windDownMode
+              ? 'bg-[#fde68a] text-[#0b1020] border-[#fde68a]'
+              : 'bg-[#151c36] text-[#e8ecff] border-[#2a3560] hover:border-[#7aa2ff]'
+          }`}
+        >
+          <span aria-hidden="true">🌘</span>
+          <span>{windDownMode ? 'Sleep wind-down: on' : 'Sleep wind-down mode'}</span>
+        </button>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm text-center">
+        <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-400/50 text-rose-100 text-sm text-center">
           {error}
         </div>
       )}
 
-      {/* 1. Acknowledgement, "Looks like you need: X", and why_this_order */}
-      {effectiveAck && (
-        <section
-          aria-label="Reflection"
-          className="bg-slate-50 border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-3"
-        >
+      {/* 1. Acknowledgement (hidden in wind-down focus mode) */}
+      {!windDownMode && effectiveAck && (
+        <section aria-label="Reflection" className="night-card rounded-3xl p-5 sm:p-6 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-teal-900 text-sm font-semibold">
-              <span aria-hidden="true">🌱</span>
+            <div className="flex items-center gap-2 text-[#fde68a] text-sm font-semibold">
+              <span aria-hidden="true">🌙</span>
               <span>A gentle reflection for you</span>
             </div>
             <span
-              className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+              className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                 ackSource === 'ai'
-                  ? 'bg-purple-100 text-purple-700'
-                  : 'bg-slate-200/80 text-slate-700'
+                  ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/50 text-[#e8ecff]'
+                  : 'bg-[#0b1020] border-[#2a3560] text-[#9aa6d1]'
               }`}
             >
               {ackSource === 'ai' ? 'AI' : 'Rules'}
             </span>
           </div>
 
-          <p className="text-sm leading-relaxed text-slate-700">{effectiveAck}</p>
+          <p className="text-sm sm:text-base leading-relaxed text-[#e8ecff]">{effectiveAck}</p>
 
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {effectiveNeed && (
               <span
                 data-testid="need-tag"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#1a2347] text-[#e8ecff] border border-[#2a3560]"
               >
                 <span aria-hidden="true">🎯</span>
                 <span>
-                  Looks like you need: <strong className="capitalize">{effectiveNeed}</strong>
+                  Looks like you need: <strong className="capitalize text-[#fde68a]">{effectiveNeed}</strong>
                 </span>
               </span>
             )}
           </div>
 
           {effectiveWhyOrder && (
-            <div className="pt-2 border-t border-slate-200/70 flex items-start justify-between gap-2 text-xs text-slate-600 leading-relaxed">
+            <div className="pt-3 border-t border-[#2a3560] flex items-start justify-between gap-2 text-xs text-[#9aa6d1] leading-relaxed">
               <p>
-                <strong className="text-slate-800">Why this order:</strong> {effectiveWhyOrder}
+                <strong className="text-[#e8ecff]">Why this order:</strong> {effectiveWhyOrder}
               </p>
               <span
-                className={`shrink-0 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                className={`shrink-0 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                   whyOrderSource === 'ai'
-                    ? 'bg-purple-100 text-purple-700'
-                    : 'bg-slate-200/80 text-slate-700'
+                    ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/50 text-[#e8ecff]'
+                    : 'bg-[#0b1020] border-[#2a3560] text-[#9aa6d1]'
                 }`}
               >
                 {whyOrderSource === 'ai' ? 'AI' : 'Rules'}
@@ -383,42 +425,39 @@ export function RecommendationsView({
         </section>
       )}
 
-      {/* 2. "Your situation" card (summary, what's in your control) */}
-      {effectiveSituation && (
-        <section
-          aria-label="Your situation"
-          className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-3.5"
-        >
+      {/* 2. "Your situation" card (hidden in wind-down focus mode) */}
+      {!windDownMode && effectiveSituation && (
+        <section aria-label="Your situation" className="night-card rounded-3xl p-5 sm:p-6 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-slate-900 font-bold text-base sm:text-lg">
+            <div className="flex items-center gap-2 text-[#e8ecff] font-bold text-base sm:text-lg">
               <span aria-hidden="true">🧭</span>
               <span>Your situation</span>
             </div>
             <span
-              className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+              className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                 sitSource === 'ai'
-                  ? 'bg-purple-100 text-purple-700'
-                  : 'bg-slate-200/80 text-slate-700'
+                  ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/50 text-[#e8ecff]'
+                  : 'bg-[#0b1020] border-[#2a3560] text-[#9aa6d1]'
               }`}
             >
               {sitSource === 'ai' ? 'AI-written' : 'Template'}
             </span>
           </div>
 
-          <p className="text-sm text-slate-800 leading-relaxed font-medium">
+          <p className="text-sm sm:text-base text-[#e8ecff] leading-relaxed font-medium">
             {effectiveSituation.summary}
           </p>
 
           {effectiveSituation.what_is_in_your_control && (
-            <div className="bg-teal-50/70 border border-teal-200/70 rounded-2xl p-3.5 text-xs sm:text-sm text-teal-900 flex items-start gap-2.5">
-              <span className="text-teal-700 text-base leading-none mt-0.5" aria-hidden="true">
-                🎯
+            <div className="bg-[#0b1020]/75 border border-[#2a3560] rounded-2xl p-3.5 text-xs sm:text-sm text-[#9aa6d1] flex items-start gap-2.5">
+              <span className="text-[#7aa2ff] text-base leading-none mt-0.5" aria-hidden="true">
+                ✦
               </span>
               <div>
-                <strong className="font-semibold text-teal-950 block mb-0.5">
+                <strong className="font-semibold text-[#e8ecff] block mb-0.5">
                   What&apos;s in your control:
                 </strong>
-                <span className="text-teal-900/90 leading-relaxed">
+                <span className="leading-relaxed">
                   {effectiveSituation.what_is_in_your_control}
                 </span>
               </div>
@@ -427,451 +466,514 @@ export function RecommendationsView({
         </section>
       )}
 
-      {isRelaxed && (
+      {!windDownMode && isRelaxed && (
         <div
           role="status"
-          className="px-4 py-2.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 text-center"
+          className="px-4 py-2.5 rounded-2xl bg-[#151c36] border border-[#fde68a]/35 text-xs text-[#fde68a] text-center"
         >
           We loosened a filter slightly so your Right now and Next options stay gentle and balanced.
         </div>
       )}
 
-      {/* 3. "Right now (about 1-2 minutes)" prominent card + Start now button */}
-      {currentNow && (
-        <section aria-label="Right now" className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span aria-hidden="true">⚡</span>
-              <span>Right now (about 1–2 minutes)</span>
-            </h3>
-            <div className="flex items-center gap-2">
-              {nowDone && (
-                <span
-                  data-testid="now-done-badge"
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"
-                >
-                  ✓ Done
-                </span>
-              )}
+      {/* VERTICAL TIMELINE WITH THREE STOPS: Right now -> Next -> Later today */}
+      <div className={`relative ${!windDownMode ? 'pl-6 sm:pl-8' : ''} space-y-6`}>
+        {!windDownMode && (
+          <>
+            {/* Track background rail */}
+            <div
+              aria-hidden="true"
+              className="absolute left-2 sm:left-2.5 top-3 bottom-6 w-0.5 bg-[#2a3560] rounded-full"
+            />
+            {/* Animated lit progress rail */}
+            <div
+              aria-hidden="true"
+              className="absolute left-2 sm:left-2.5 top-3 w-0.5 bg-gradient-to-b from-[#fde68a] to-[#7aa2ff] rounded-full transition-all duration-500 motion-reduce:transition-none"
+              style={{ height: timelineFillHeight }}
+            />
+          </>
+        )}
+
+        {/* STOP 1: "Right now (about 1–2 minutes)" */}
+        {currentNow && (!windDownMode || !nowDone) && (
+          <section aria-label="Right now" className="relative space-y-3">
+            {!windDownMode && (
               <span
-                className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                  currentNow.by === 'ai'
-                    ? 'bg-purple-100 text-purple-700'
-                    : 'bg-slate-200/80 text-slate-700'
+                aria-hidden="true"
+                className={`absolute -left-6 sm:-left-8 top-1.5 w-4 h-4 rounded-full border-2 transition-all duration-300 ${
+                  !nowDone
+                    ? 'bg-[#fde68a] border-[#e8ecff] shadow-[0_0_14px_rgba(253,230,138,0.8)]'
+                    : 'bg-[#7aa2ff] border-[#0b1020]'
                 }`}
-              >
-                {currentNow.by === 'ai' ? 'AI' : 'Rules'}
-              </span>
+              />
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base sm:text-lg font-bold text-[#e8ecff] flex items-center gap-2">
+                <span aria-hidden="true">⚡</span>
+                <span>Right now (about 1–2 minutes)</span>
+              </h3>
+              <div className="flex items-center gap-2">
+                {nowDone && (
+                  <span
+                    data-testid="now-done-badge"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/40"
+                  >
+                    ✓ Done
+                  </span>
+                )}
+                <span
+                  className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                    currentNow.by === 'ai'
+                      ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/50 text-[#e8ecff]'
+                      : 'bg-[#151c36] border-[#2a3560] text-[#9aa6d1]'
+                  }`}
+                >
+                  {currentNow.by === 'ai' ? 'AI' : 'Rules'}
+                </span>
+              </div>
             </div>
-          </div>
 
-          {(() => {
-            const typeBadge = getTypeBadge(currentNow.activity.type);
-            const isStarting = startingActivityId === currentNow.activity.id;
+            {(() => {
+              const typeBadge = getTypeBadge(currentNow.activity.type);
+              const isStarting = startingActivityId === currentNow.activity.id;
 
-            return (
-              <div
-                data-testid="now-card"
-                className={`rounded-3xl p-5 sm:p-6 shadow-sm border-2 transition-all duration-200 motion-reduce:transition-none space-y-4 ${
-                  nowDone
-                    ? 'bg-emerald-50/30 border-emerald-200/80'
-                    : highlightCards
-                    ? 'bg-teal-50/20 border-teal-500 ring-2 ring-teal-400/50'
-                    : 'bg-white border-teal-500/80'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+              return (
+                <div
+                  data-testid="now-card"
+                  className={`rounded-3xl p-5 sm:p-6 night-card transition-all duration-200 motion-reduce:transition-none space-y-4 ${
+                    highlightCards
+                      ? 'border-[#7aa2ff] ring-2 ring-[#7aa2ff]/40'
+                      : !nowDone
+                      ? 'border-[#7aa2ff]/70 shadow-[0_0_28px_-12px_rgba(122,162,255,0.45)]'
+                      : 'border-[#2a3560]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${typeBadge.color}`}
                     >
                       <span>{typeBadge.icon}</span>
                       <span>{typeBadge.label}</span>
                     </span>
-                    <span className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200/70 px-2.5 py-0.5 rounded-full">
+                    <span className="text-xs font-semibold text-[#fde68a] bg-[#0b1020] border border-[#2a3560] px-2.5 py-0.5 rounded-full">
                       {currentNow.activity.duration_minutes} min • Quick relief
                     </span>
                   </div>
-                </div>
 
-                <div>
-                  <h4 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1.5">
-                    {currentNow.activity.title}
-                  </h4>
-                  <div className="bg-teal-50/70 border border-teal-200/60 rounded-2xl p-3.5 text-sm text-teal-950 font-medium leading-relaxed mb-3">
-                    {currentNow.instruction}
-                  </div>
-                  <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-xs sm:text-sm text-slate-700 flex items-start gap-2">
-                    <span className="text-teal-600 mt-0.5" aria-hidden="true">
-                      💡
-                    </span>
-                    <span>
-                      <strong>Why this:</strong> {currentNow.reason}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={Boolean(startingActivityId)}
-                  onClick={() => handleStart(currentNow.activity.id, 'now')}
-                  className={`w-full py-3.5 px-6 rounded-2xl font-bold text-base transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 disabled:opacity-50 ${
-                    nowDone
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                      : 'bg-teal-600 hover:bg-teal-700 text-white'
-                  }`}
-                >
-                  {isStarting
-                    ? 'Starting...'
-                    : nowDone
-                    ? 'Completed ✓ — Practice again →'
-                    : 'Start now →'}
-                </button>
-              </div>
-            );
-          })()}
-        </section>
-      )}
-
-      {/* 4. "Next, when you're ready": 2 activity cards */}
-      {currentNext.length > 0 && (
-        <section
-          aria-label="Next, when you're ready"
-          data-testid="next-section"
-          data-highlighted={nowDone ? 'true' : 'false'}
-          className={`space-y-3 rounded-3xl p-4 sm:p-5 transition-all duration-300 motion-reduce:transition-none ${
-            nowDone
-              ? 'bg-teal-50/40 border-2 border-teal-400 ring-2 ring-teal-400/40'
-              : 'bg-transparent p-0'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span aria-hidden="true">🪜</span>
-              <span>Next, when you&apos;re ready</span>
-            </h3>
-            {nowDone && (
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-600 text-white">
-                Up next
-              </span>
-            )}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {currentNext.map((item) => {
-              const { activity, reason, by } = item;
-              const typeBadge = getTypeBadge(activity.type);
-              const isStarting = startingActivityId === activity.id;
-
-              return (
-                <div
-                  key={activity.id}
-                  data-testid="next-card"
-                  className={`bg-white border rounded-3xl p-5 shadow-sm flex flex-col justify-between transition-all duration-200 motion-reduce:transition-none ${
-                    highlightCards
-                      ? 'border-teal-400 ring-2 ring-teal-400/50 bg-teal-50/10'
-                      : 'border-slate-200/80 hover:border-slate-300'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${typeBadge.color}`}
-                        >
-                          <span>{typeBadge.icon}</span>
-                          <span>{typeBadge.label}</span>
-                        </span>
-                        <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                          {activity.duration_minutes} min
-                        </span>
-                      </div>
-
-                      <span
-                        className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                          by === 'ai'
-                            ? 'bg-purple-100 text-purple-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {by === 'ai' ? 'AI' : 'Rules'}
-                      </span>
+                  <div className="space-y-3">
+                    <h4 className="text-xl sm:text-2xl font-extrabold text-[#e8ecff]">
+                      {currentNow.activity.title}
+                    </h4>
+                    <div className="bg-[#0b1020]/75 border border-[#2a3560] rounded-2xl p-4 text-sm sm:text-base text-[#e8ecff] leading-relaxed">
+                      {currentNow.instruction}
                     </div>
-
-                    <h4 className="text-lg font-bold text-slate-900 mb-1.5">{activity.title}</h4>
-                    <p className="text-slate-600 text-sm leading-relaxed mb-3">
-                      {activity.description}
-                    </p>
-
-                    <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-3 text-xs sm:text-sm text-slate-700 mb-4 flex items-start gap-2">
-                      <span className="text-teal-600 mt-0.5" aria-hidden="true">
+                    <div className="text-xs sm:text-sm text-[#9aa6d1] flex items-start gap-2">
+                      <span className="text-[#fde68a] mt-0.5" aria-hidden="true">
                         💡
                       </span>
                       <span>
-                        <strong>Why this:</strong> {reason}
+                        <strong className="text-[#e8ecff]">Why this:</strong> {currentNow.reason}
                       </span>
                     </div>
                   </div>
 
+                  {/* Single Large Pill CTA Button */}
                   <button
                     type="button"
                     disabled={Boolean(startingActivityId)}
-                    onClick={() => handleStart(activity.id, 'next')}
-                    className="w-full px-5 py-2.5 rounded-full bg-slate-900 hover:bg-teal-700 text-white font-semibold text-sm transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 disabled:opacity-50"
+                    onClick={() => handleStart(currentNow.activity.id, 'now')}
+                    className={`w-full py-4 px-8 rounded-full font-bold text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#151c36] focus-visible:ring-[#fde68a] disabled:opacity-50 cursor-pointer ${
+                      nowDone
+                        ? 'bg-[#1a2347] hover:bg-[#232f5c] text-[#e8ecff] border border-[#7aa2ff]/50'
+                        : 'bg-[#7aa2ff] hover:bg-[#93b4ff] text-[#0b1020]'
+                    }`}
                   >
-                    {isStarting ? 'Starting...' : 'Start Activity →'}
+                    {isStarting
+                      ? 'Starting...'
+                      : nowDone
+                      ? 'Completed ✓ — Practice again →'
+                      : 'Start now →'}
                   </button>
                 </div>
               );
-            })}
-          </div>
-        </section>
-      )}
+            })()}
+          </section>
+        )}
 
-      {/* 5. "Later today": 3 action steps + Disclaimer + "One small step for today" */}
-      {(effectiveActionSteps.length > 0 || effectiveNextStep) && (
-        <section aria-label="Later today" className="space-y-4">
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span aria-hidden="true">🗓️</span>
-                <span>Later today</span>
-              </h3>
-              <span
-                className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                  laterSource === 'ai'
-                    ? 'bg-purple-100 text-purple-700'
-                    : 'bg-slate-200/80 text-slate-700'
-                }`}
-              >
-                {laterSource === 'ai' ? 'AI-written' : 'Template'}
-              </span>
-            </div>
-
-            {effectiveActionSteps.length > 0 && (
-              <div className="grid sm:grid-cols-3 gap-3">
-                {effectiveActionSteps.map((step, idx) => {
-                  const timeChip =
-                    step.time === 'now'
-                      ? { label: 'Now', color: 'bg-amber-50 text-amber-700 border-amber-200/70' }
-                      : step.time === 'today'
-                      ? { label: 'Today', color: 'bg-teal-50 text-teal-700 border-teal-200/70' }
-                      : {
-                          label: 'This week',
-                          color: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
-                        };
-
-                  return (
-                    <div
-                      key={idx}
-                      data-testid="later-step-card"
-                      className="bg-slate-50/70 border border-slate-200/70 rounded-2xl p-3.5 flex flex-col justify-between space-y-2"
-                    >
-                      <div className="space-y-1">
-                        <span
-                          className={`inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${timeChip.color}`}
-                        >
-                          {timeChip.label}
-                        </span>
-                        <h4 className="font-bold text-xs sm:text-sm text-slate-900 leading-snug">
-                          {step.step}
-                        </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">{step.detail}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <p className="text-[11px] text-slate-500 text-center pt-1 border-t border-slate-100">
-              These are everyday coping ideas, not medical, legal or professional advice.
-            </p>
-          </div>
-
-          {effectiveNextStep && (
-            <section
-              aria-label="One small step for today"
-              className="bg-teal-50/60 border border-teal-200/70 rounded-2xl p-5 shadow-sm space-y-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-teal-900 text-sm font-semibold">
-                  <span aria-hidden="true">✨</span>
-                  <span>One small step for today</span>
-                </div>
-                <span
-                  className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                    laterSource === 'ai'
-                      ? 'bg-purple-100 text-purple-700'
-                      : 'bg-teal-100 text-teal-800'
-                  }`}
-                >
-                  {laterSource === 'ai' ? 'AI' : 'Rules'}
-                </span>
-              </div>
-              <p className="text-sm leading-relaxed text-slate-700">{effectiveNextStep}</p>
-            </section>
-          )}
-        </section>
-      )}
-
-      {/* 6. Follow-up Chat Panel: Want to adjust these? */}
-      <section
-        aria-label="Adjust recommendations chat"
-        className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="space-y-0.5">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span>💬</span>
-              <span>Want to adjust these?</span>
-            </h3>
-            <p className="text-xs text-slate-500">
-              Refine Right now and Next activities with quick requests or short notes.
-            </p>
-          </div>
-          <span
-            className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
-              chatMessages.length >= 6
-                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                : 'bg-slate-100 text-slate-600 border-slate-200'
+        {/* STOP 2: "Next, when you're ready" */}
+        {currentNext.length > 0 && (!windDownMode || nowDone) && (
+          <section
+            aria-label="Next, when you're ready"
+            data-testid="next-section"
+            data-highlighted={nowDone ? 'true' : 'false'}
+            className={`relative space-y-3 rounded-3xl transition-all duration-300 motion-reduce:transition-none ${
+              nowDone
+                ? 'p-4 sm:p-5 bg-[#1a2347]/65 border border-[#7aa2ff]/70 ring-1 ring-[#7aa2ff]/40'
+                : 'p-0'
             }`}
           >
-            {chatMessages.length}/6 messages
-          </span>
-        </div>
+            {!windDownMode && (
+              <span
+                aria-hidden="true"
+                className={`absolute -left-6 sm:-left-8 top-2 w-4 h-4 rounded-full border-2 transition-all duration-300 ${
+                  nowDone
+                    ? 'bg-[#fde68a] border-[#e8ecff] shadow-[0_0_14px_rgba(253,230,138,0.8)]'
+                    : 'bg-[#151c36] border-[#2a3560]'
+                }`}
+              />
+            )}
 
-        {/* Quick-reply chips */}
-        <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label="Quick adjustment chips">
-          {QUICK_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              disabled={isChatLoading || chatMessages.length >= 6}
-              onClick={() => handleSendMessage(chip)}
-              className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200 border border-slate-200/80 text-slate-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-40 disabled:pointer-events-none"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base sm:text-lg font-bold text-[#e8ecff] flex items-center gap-2">
+                <span aria-hidden="true">🪜</span>
+                <span>Next, when you&apos;re ready</span>
+              </h3>
+              {nowDone && (
+                <span className="text-xs font-bold px-3 py-0.5 rounded-full bg-[#fde68a] text-[#0b1020]">
+                  Up next
+                </span>
+              )}
+            </div>
 
-        {/* Conversation Message List */}
-        {chatMessages.length > 0 && (
-          <div
-            aria-live="polite"
-            className="space-y-3 pt-2 border-t border-slate-100 max-h-72 overflow-y-auto"
-          >
-            {chatMessages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
-              >
-                <div
-                  className={`max-w-[88%] rounded-2xl p-3 text-sm leading-relaxed ${
-                    msg.role === 'user'
-                      ? 'bg-teal-600 text-white rounded-br-xs'
-                      : 'bg-slate-100 text-slate-800 rounded-bl-xs border border-slate-200/60'
+            <div className="grid gap-4 sm:grid-cols-2">
+              {currentNext.map((item) => {
+                const { activity, reason, by } = item;
+                const typeBadge = getTypeBadge(activity.type);
+                const isStarting = startingActivityId === activity.id;
+
+                return (
+                  <div
+                    key={activity.id}
+                    data-testid="next-card"
+                    className={`night-card rounded-3xl p-5 flex flex-col justify-between transition-all duration-200 motion-reduce:transition-none ${
+                      highlightCards ? 'border-[#7aa2ff] ring-2 ring-[#7aa2ff]/40' : ''
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${typeBadge.color}`}
+                          >
+                            <span>{typeBadge.icon}</span>
+                            <span>{typeBadge.label}</span>
+                          </span>
+                          <span className="text-xs font-medium text-[#9aa6d1] bg-[#0b1020] border border-[#2a3560] px-2 py-0.5 rounded-full">
+                            {activity.duration_minutes} min
+                          </span>
+                        </div>
+
+                        <span
+                          className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                            by === 'ai'
+                              ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/50 text-[#e8ecff]'
+                              : 'bg-[#0b1020] border-[#2a3560] text-[#9aa6d1]'
+                          }`}
+                        >
+                          {by === 'ai' ? 'AI' : 'Rules'}
+                        </span>
+                      </div>
+
+                      <h4 className="text-lg font-bold text-[#e8ecff] mb-1.5">{activity.title}</h4>
+                      <p className="text-[#9aa6d1] text-sm leading-relaxed mb-3">
+                        {activity.description}
+                      </p>
+
+                      <div className="bg-[#0b1020]/70 border border-[#2a3560] rounded-2xl p-3 text-xs sm:text-sm text-[#9aa6d1] mb-4 flex items-start gap-2">
+                        <span className="text-[#fde68a] mt-0.5" aria-hidden="true">
+                          💡
+                        </span>
+                        <span>
+                          <strong className="text-[#e8ecff]">Why this:</strong> {reason}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={Boolean(startingActivityId)}
+                      onClick={() => handleStart(activity.id, 'next')}
+                      className="w-full px-5 py-3 rounded-full bg-[#1a2347] hover:bg-[#7aa2ff] text-[#e8ecff] hover:text-[#0b1020] border border-[#2a3560] font-semibold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7aa2ff] disabled:opacity-50 cursor-pointer"
+                    >
+                      {isStarting ? 'Starting...' : 'Start Activity →'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* STOP 3: "Later today" */}
+        {!windDownMode && (effectiveActionSteps.length > 0 || effectiveNextStep) && (
+          <section aria-label="Later today" className="relative space-y-4">
+            <span
+              aria-hidden="true"
+              className={`absolute -left-6 sm:-left-8 top-6 w-4 h-4 rounded-full border-2 transition-all duration-300 ${
+                anyLaterChecked
+                  ? 'bg-[#fde68a] border-[#e8ecff] shadow-[0_0_14px_rgba(253,230,138,0.8)]'
+                  : 'bg-[#151c36] border-[#2a3560]'
+              }`}
+            />
+
+            <div className="night-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base sm:text-lg font-bold text-[#e8ecff] flex items-center gap-2">
+                  <span aria-hidden="true">🗓️</span>
+                  <span>Later today</span>
+                </h3>
+                <span
+                  className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                    laterSource === 'ai'
+                      ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/50 text-[#e8ecff]'
+                      : 'bg-[#0b1020] border-[#2a3560] text-[#9aa6d1]'
                   }`}
                 >
-                  {msg.role === 'assistant' && (
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-[10px] font-bold text-teal-800 uppercase tracking-wider">
-                        Mindora Coach
-                      </span>
-                      <span
-                        className={`text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                          msg.personalised_by === 'ai'
-                            ? 'bg-purple-100 text-purple-700'
-                            : 'bg-slate-200 text-slate-700'
+                  {laterSource === 'ai' ? 'AI-written' : 'Template'}
+                </span>
+              </div>
+
+              {effectiveActionSteps.length > 0 && (
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {effectiveActionSteps.map((step, idx) => {
+                    const checked = Boolean(completedLaterSteps[idx]);
+                    const timeChip =
+                      step.time === 'now'
+                        ? { label: 'Now', color: 'bg-[#fde68a]/15 text-[#fde68a] border-[#fde68a]/35' }
+                        : step.time === 'today'
+                        ? { label: 'Today', color: 'bg-[#7aa2ff]/15 text-[#7aa2ff] border-[#7aa2ff]/40' }
+                        : {
+                            label: 'This week',
+                            color: 'bg-[#1a2347] text-[#9aa6d1] border-[#2a3560]',
+                          };
+
+                    return (
+                      <div
+                        key={idx}
+                        data-testid="later-step-card"
+                        onClick={() =>
+                          setCompletedLaterSteps((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                        }
+                        className={`rounded-2xl p-3.5 border transition-colors cursor-pointer space-y-2 ${
+                          checked
+                            ? 'bg-emerald-500/10 border-emerald-400/40'
+                            : 'bg-[#0b1020]/70 border-[#2a3560] hover:border-[#7aa2ff]/60'
                         }`}
                       >
-                        {msg.personalised_by === 'ai' ? 'AI' : 'Rules'}
-                      </span>
-                    </div>
-                  )}
-                  <p>{msg.content}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${timeChip.color}`}
+                          >
+                            {timeChip.label}
+                          </span>
+                          <span className="text-xs text-[#9aa6d1]">{checked ? '✓' : '○'}</span>
+                        </div>
+                        <h4
+                          className={`font-bold text-xs sm:text-sm leading-snug ${
+                            checked ? 'line-through text-[#9aa6d1]' : 'text-[#e8ecff]'
+                          }`}
+                        >
+                          {step.step}
+                        </h4>
+                        <p className="text-xs text-[#9aa6d1] leading-relaxed">{step.detail}</p>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
+              )}
+
+              <p className="text-[11px] text-[#9aa6d1] text-center pt-2 border-t border-[#2a3560]">
+                These are everyday coping ideas, not medical, legal or professional advice.
+              </p>
+            </div>
+
+            {effectiveNextStep && (
+              <section
+                aria-label="One small step for today"
+                className="night-card rounded-3xl p-5 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[#fde68a] text-sm font-semibold">
+                    <span aria-hidden="true">✨</span>
+                    <span>One small step for today</span>
+                  </div>
+                  <span
+                    className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                      laterSource === 'ai'
+                        ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/50 text-[#e8ecff]'
+                        : 'bg-[#0b1020] border-[#2a3560] text-[#9aa6d1]'
+                    }`}
+                  >
+                    {laterSource === 'ai' ? 'AI' : 'Rules'}
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed text-[#e8ecff]">{effectiveNextStep}</p>
+              </section>
+            )}
+          </section>
+        )}
+      </div>
+
+      {/* Follow-up Chat Panel Docked at Bottom */}
+      {!windDownMode && (
+        <section
+          aria-label="Adjust recommendations chat"
+          className="night-card rounded-3xl p-4 sm:p-5 space-y-3.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-[#e8ecff] flex items-center gap-2">
+                <span>💬</span>
+                <span>Want to adjust these?</span>
+              </h3>
+              <p className="text-xs text-[#9aa6d1]">
+                Refine Right now and Next activities gently.
+              </p>
+            </div>
+            <span
+              className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                chatMessages.length >= 6
+                  ? 'bg-[#fde68a]/15 text-[#fde68a] border-[#fde68a]/40'
+                  : 'bg-[#0b1020] text-[#9aa6d1] border-[#2a3560]'
+              }`}
+            >
+              {chatMessages.length}/6 messages
+            </span>
+          </div>
+
+          {/* Quick-reply chips */}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Quick adjustment chips">
+            {QUICK_CHIPS.map((chip) => (
+              <button
+                key={chip.send}
+                type="button"
+                aria-label={chip.aria}
+                disabled={isChatLoading || chatMessages.length >= 6}
+                onClick={() => handleSendMessage(chip.send)}
+                className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#0b1020] hover:bg-[#1a2347] hover:border-[#7aa2ff] border border-[#2a3560] text-[#e8ecff] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7aa2ff] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              >
+                {chip.display}
+              </button>
             ))}
           </div>
-        )}
 
-        {isChatLoading && (
-          <div aria-live="polite" className="flex items-center gap-2 text-xs text-slate-500 italic py-1">
-            <span className="animate-spin motion-reduce:animate-none text-teal-600">🌀</span>
-            <span>Adjusting your suggestions...</span>
-          </div>
-        )}
-
-        {chatError && (
-          <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-            {chatError}
-          </div>
-        )}
-
-        {chatMessages.length >= 6 ? (
-          <p className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 text-center">
-            You have reached the 6-message adjustment limit. Please choose an activity above to begin your practice.
-          </p>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSendMessage();
-            }}
-            autoComplete="off"
-            className="space-y-2 pt-1"
-          >
-            <div className="relative">
-              <label htmlFor="chat-message-input" className="sr-only">
-                Adjust your suggestions
-              </label>
-              <input
-                id="chat-message-input"
-                name="chat-message"
-                type="text"
-                autoComplete="off"
-                data-lpignore="true"
-                maxLength={300}
-                disabled={isChatLoading || chatMessages.length >= 6}
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="Type a request (e.g., 'no breathing', 'short', 'why these?')..."
-                className="w-full pl-3.5 pr-20 py-2.5 rounded-2xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:border-teal-500 disabled:bg-slate-50 disabled:text-slate-400"
-              />
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                <span className="text-[10px] text-slate-400 pr-1">{inputText.length}/300</span>
-                <button
-                  type="submit"
-                  disabled={!inputText.trim() || isChatLoading || chatMessages.length >= 6}
-                  className="px-3 py-1 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                  aria-label="Send message"
+          {/* Calm Bubbles Reply List */}
+          {chatMessages.length > 0 && (
+            <div
+              aria-live="polite"
+              className="space-y-2.5 pt-2 border-t border-[#2a3560] max-h-64 overflow-y-auto"
+            >
+              {chatMessages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
                 >
-                  Send
-                </button>
-              </div>
+                  <div
+                    className={`max-w-[88%] rounded-2xl p-3 text-sm leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'bg-[#7aa2ff] text-[#0b1020] font-medium rounded-br-xs'
+                        : 'bg-[#0b1020]/85 text-[#e8ecff] rounded-bl-xs border border-[#2a3560]'
+                    }`}
+                  >
+                    {msg.role === 'assistant' && (
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-[10px] font-bold text-[#fde68a] uppercase tracking-wider">
+                          Mindora Coach
+                        </span>
+                        <span
+                          className={`text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full border ${
+                            msg.personalised_by === 'ai'
+                              ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/45 text-[#e8ecff]'
+                              : 'bg-[#151c36] border-[#2a3560] text-[#9aa6d1]'
+                          }`}
+                        >
+                          {msg.personalised_by === 'ai' ? 'AI' : 'Rules'}
+                        </span>
+                      </div>
+                    )}
+                    <p>{msg.content}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-          </form>
-        )}
+          )}
 
-        <p className="text-[11px] text-slate-500 text-center pt-1 border-t border-slate-100">
-          This chat only adjusts your suggestions. It isn&apos;t therapy or an emergency service.
-        </p>
-      </section>
+          {isChatLoading && (
+            <div aria-live="polite" className="flex items-center gap-2 text-xs text-[#9aa6d1] italic py-1">
+              <span className="animate-spin motion-reduce:animate-none">🌙</span>
+              <span>Adjusting your suggestions...</span>
+            </div>
+          )}
 
-      <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+          {chatError && (
+            <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-400/50 text-rose-100 text-xs">
+              {chatError}
+            </div>
+          )}
+
+          {chatMessages.length >= 6 ? (
+            <p className="text-xs text-[#fde68a] bg-[#0b1020] p-2.5 rounded-xl border border-[#fde68a]/35 text-center">
+              You have reached the 6-message adjustment limit. Please choose an activity above to begin your practice.
+            </p>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSendMessage();
+              }}
+              autoComplete="off"
+              className="pt-1"
+            >
+              <div className="relative">
+                <label htmlFor="chat-message-input" className="sr-only">
+                  Adjust your suggestions
+                </label>
+                <input
+                  id="chat-message-input"
+                  name="chat-message"
+                  type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  maxLength={300}
+                  disabled={isChatLoading || chatMessages.length >= 6}
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Type a request (e.g., 'no breathing', 'short')..."
+                  className="w-full pl-4 pr-28 py-2.5 rounded-full bg-[#0b1020] border border-[#2a3560] text-sm text-[#e8ecff] placeholder:text-[#9aa6d1]/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7aa2ff] disabled:opacity-50"
+                />
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  <span className="text-[10px] text-[#9aa6d1] pr-1 tabular-nums">{inputText.length}/300</span>
+                  <button
+                    type="submit"
+                    disabled={!inputText.trim() || isChatLoading || chatMessages.length >= 6}
+                    className="px-3 py-1 rounded-full bg-[#7aa2ff] hover:bg-[#93b4ff] disabled:opacity-40 text-[#0b1020] text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a]"
+                    aria-label="Send message"
+                  >
+                    Send
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          <p className="text-[11px] text-[#9aa6d1] text-center pt-2 border-t border-[#2a3560]">
+            This chat only adjusts your suggestions. It isn&apos;t therapy or an emergency service.
+          </p>
+        </section>
+      )}
+
+      <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onCancel}
-          className="text-sm text-slate-500 hover:text-slate-800 underline transition-colors"
+          className="text-sm text-[#9aa6d1] hover:text-[#e8ecff] underline transition-colors cursor-pointer"
         >
           ← Back to check-in
         </button>
 
         <Link
           href="/dashboard"
-          className="text-sm font-semibold text-teal-700 hover:text-teal-900 underline transition-colors"
+          className="text-sm font-semibold text-[#7aa2ff] hover:text-[#fde68a] underline transition-colors"
         >
           View Dashboard →
         </Link>

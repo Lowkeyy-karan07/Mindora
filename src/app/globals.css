@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --night-bg-start: #0b1020;
+  --night-bg-end: #1a2347;
+  --night-card: #151c36;
+  --night-border: #2a3560;
+  --night-accent-blue: #7aa2ff;
+  --night-accent-moon: #fde68a;
+  --night-text: #e8ecff;
+  --night-muted: #9aa6d1;
+  --background: #0b1020;
+  --foreground: #e8ecff;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background-color: #0b1020;
+  color: #e8ecff;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: linear-gradient(180deg, #0b1020 0%, #111834 52%, #1a2347 100%);
+  background-attachment: fixed;
+  color: #e8ecff;
+  font-family: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+/* Pure CSS tiny-dot starfield (no images, low glare) */
+.night-starfield {
+  background-image:
+    radial-gradient(1px 1px at 24px 32px, rgba(232, 236, 255, 0.55) 100%, transparent),
+    radial-gradient(1px 1px at 92px 88px, rgba(253, 230, 138, 0.45) 100%, transparent),
+    radial-gradient(1.5px 1.5px at 148px 46px, rgba(122, 162, 255, 0.45) 100%, transparent),
+    radial-gradient(1px 1px at 210px 112px, rgba(232, 236, 255, 0.42) 100%, transparent),
+    radial-gradient(1px 1px at 276px 26px, rgba(232, 236, 255, 0.5) 100%, transparent),
+    radial-gradient(1.5px 1.5px at 342px 96px, rgba(253, 230, 138, 0.35) 100%, transparent);
+  background-size: 380px 140px;
+}
+
+.night-card {
+  background-color: #151c36;
+  border: 1px solid #2a3560;
+  box-shadow: 0 18px 36px -18px rgba(5, 8, 20, 0.8);
+}
+
+.night-card-subtle {
+  background-color: rgba(21, 28, 54, 0.78);
+  border: 1px solid #2a3560;
+}
+
+@keyframes night-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-night-in {
+  animation: night-fade-in 260ms ease-out both;
+}
+
+/* Late-night dim mode (22:00 - 05:00) and Sleep wind-down mode */
+.night-late-dim {
+  filter: brightness(0.88);
+}
+
+.night-winddown-dim {
+  background-color: rgba(7, 10, 22, 0.92);
+}
+
+.night-scroll-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.night-scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

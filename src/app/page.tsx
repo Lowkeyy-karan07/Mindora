@@ -38,11 +38,40 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [statusMode, setStatusMode] = useState<'ai' | 'rules'>('rules');
 
+  // Time-of-day greeting & late-night state (computed client-side to avoid SSR mismatch)
+  const [greeting, setGreeting] = useState<string>('Good evening');
+  const [dateLabel, setDateLabel] = useState<string>('');
+  const [isLateNight, setIsLateNight] = useState<boolean>(false);
+
   // Flow states
   const [isSafetyTriggered, setIsSafetyTriggered] = useState<boolean>(false);
   const [recommendationData, setRecommendationData] = useState<StoredPlanState | null>(null);
 
   useEffect(() => {
+    const now = new Date();
+    const hour = now.getHours();
+    if (hour >= 22 || hour < 5) {
+      setGreeting('Good night');
+      setIsLateNight(true);
+    } else if (hour < 12) {
+      setGreeting('Good morning');
+      setIsLateNight(false);
+    } else if (hour < 17) {
+      setGreeting('Good afternoon');
+      setIsLateNight(false);
+    } else {
+      setGreeting('Good evening');
+      setIsLateNight(false);
+    }
+
+    setDateLabel(
+      now.toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+      })
+    );
+
     fetch('/api/status')
       .then((r) => r.json())
       .then((d) => {
@@ -54,7 +83,6 @@ export default function HomePage() {
         setStatusMode('rules');
       });
 
-    // Restore active plan if returning from completing the "Right now" activity
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('view') === 'plan') {
@@ -147,19 +175,17 @@ export default function HomePage() {
     } catch {
       // ignore
     }
-    setIsSafetyTriggered(false);
-    setRecommendationData(null);
     setSelectedMood(null);
     setNote('');
     setError(null);
+    setIsSafetyTriggered(false);
+    setRecommendationData(null);
   };
 
-  // State 1: Safety Screen
   if (isSafetyTriggered) {
     return <SafetyScreen onBack={handleReset} />;
   }
 
-  // State 2: Ordered Plan / Recommendations View
   if (recommendationData) {
     return (
       <RecommendationsView
@@ -174,7 +200,7 @@ export default function HomePage() {
         situation_by={recommendationData.situation_by}
         constraintsRelaxed={recommendationData.constraintsRelaxed}
         hasNote={recommendationData.hasNote}
-        initialNowDone={recommendationData.nowDone}
+        initialNowDone={Boolean(recommendationData.nowDone)}
         onCancel={handleReset}
         onSafetyTrigger={() => {
           try {
@@ -182,91 +208,102 @@ export default function HomePage() {
           } catch {
             // ignore
           }
-          setIsSafetyTriggered(true);
           setRecommendationData(null);
+          setIsSafetyTriggered(true);
         }}
       />
     );
   }
 
-  // State 3: Check-in Form
   return (
-    <div className="space-y-8 my-auto">
-      <div className="text-center space-y-2">
-        <div className="flex items-center justify-center">
+    <div className={`my-auto py-4 sm:py-8 space-y-7 animate-night-in ${isLateNight ? 'night-late-dim' : ''}`}>
+      {/* Greeting, Date & Mode Badge */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-sm font-medium text-[#9aa6d1]">
+            <span className="text-[#fde68a] font-semibold">{greeting}</span>
+            {dateLabel && <span> • {dateLabel}</span>}
+          </div>
+
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+            className={`text-xs font-semibold px-3 py-1 rounded-full border ${
               statusMode === 'ai'
-                ? 'bg-purple-50 text-purple-700 border-purple-200'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
+                ? 'bg-[#7aa2ff]/15 border-[#7aa2ff]/50 text-[#e8ecff]'
+                : 'bg-[#151c36] border-[#2a3560] text-[#9aa6d1]'
             }`}
           >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                statusMode === 'ai' ? 'bg-purple-500' : 'bg-slate-400'
-              }`}
-            />
             {statusMode === 'ai' ? 'AI personalisation: on' : 'Rules mode'}
           </span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-          How are you feeling right now?
-        </h1>
-        <p className="text-slate-600 text-sm sm:text-base max-w-lg mx-auto">
-          Take a single breath, notice how you feel, and let Mindora suggest 3 gentle, simple practices.
-        </p>
+
+        {isLateNight && (
+          <div
+            role="status"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#151c36] border border-[#fde68a]/35 text-xs text-[#fde68a]"
+          >
+            <span aria-hidden="true">🌙</span>
+            <span>It&apos;s late, rest comes first</span>
+          </div>
+        )}
+
+        <div className="space-y-2 pt-1">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#e8ecff]">
+            How are you feeling right now?
+          </h1>
+          <p className="text-[#9aa6d1] text-base leading-relaxed max-w-xl">
+            Take a quiet breath, pick the mood that fits this moment, and Mindora will offer three gentle steps.
+          </p>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-6">
-        {/* Mood Selector */}
-        <div className="space-y-2.5">
-          <label className="block text-sm font-semibold text-slate-700">
-            Select your mood <span className="text-rose-500">*</span>
-          </label>
+      {/* Low-glare Night Card Check-in Form */}
+      <form onSubmit={handleSubmit} className="night-card rounded-3xl p-5 sm:p-7 space-y-6">
+        <div className="space-y-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#9aa6d1] block">
+            Current state
+          </span>
           <MoodSelector selectedMood={selectedMood} onSelectMood={setSelectedMood} />
         </div>
 
-        {/* Optional Note */}
+        {/* Starfield-backed Note Input + Live Counter */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label htmlFor="checkin-note" className="block text-sm font-semibold text-slate-700">
-              Add a brief thought <span className="text-xs font-normal text-slate-400">(optional)</span>
+          <div className="flex justify-between items-center text-sm">
+            <label htmlFor="checkin-note" className="font-semibold text-[#e8ecff]">
+              Add a brief note <span className="text-[#9aa6d1] font-normal">(optional)</span>
             </label>
-            <span
-              className={`text-xs ${
-                note.length > 280 ? 'text-amber-600 font-semibold' : 'text-slate-400'
-              }`}
-            >
-              {note.length}/300
-            </span>
+            <span className="text-xs text-[#9aa6d1] tabular-nums">{note.length}/300</span>
           </div>
 
-          <textarea
-            id="checkin-note"
-            name="checkin-note"
-            autoComplete="off"
-            data-lpignore="true"
-            rows={3}
-            maxLength={300}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="What feels heavy, tight, or on your mind? (e.g. deadline pressure, restless energy...)"
-            className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all resize-none shadow-sm"
-          />
+          <div className="rounded-2xl bg-[#0b1020]/95 night-starfield border border-[#2a3560] focus-within:border-[#7aa2ff] focus-within:ring-2 focus-within:ring-[#7aa2ff]/35 transition-all p-1">
+            <textarea
+              id="checkin-note"
+              name="checkin-note"
+              autoComplete="off"
+              data-lpignore="true"
+              rows={3}
+              maxLength={300}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="What feels heavy, tight, or on your mind? (e.g. deadline pressure, restless energy...)"
+              className="w-full px-3.5 py-2.5 bg-transparent placeholder:text-[#9aa6d1]/75 text-[#e8ecff] text-sm sm:text-base focus:outline-none resize-none"
+            />
+          </div>
         </div>
 
         {/* Privacy Disclosure Notice */}
-        <div className="p-3.5 rounded-2xl bg-slate-100/70 border border-slate-200/60 text-xs text-slate-500 flex items-start gap-2.5 leading-relaxed">
-          <span className="text-base leading-none mt-0.5">🔒</span>
+        <div className="p-4 rounded-2xl bg-[#0b1020]/70 border border-[#2a3560] text-xs text-[#9aa6d1] flex items-start gap-2.5 leading-relaxed">
+          <span className="text-base leading-none mt-0.5" aria-hidden="true">
+            🔒
+          </span>
           <div>
-            <strong>Privacy &amp; Data:</strong> Your wellbeing history is stored locally on this
+            <strong className="text-[#e8ecff]">Privacy &amp; Data:</strong> Your wellbeing history is stored locally on this
             device. When AI personalization is active, your selected mood and note may be sent to
             Google Gemini to explain recommendations, without your name or identifying information.
           </div>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm text-center">
+          <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-400/50 text-rose-100 text-sm text-center">
             {error}
           </div>
         )}
@@ -275,24 +312,18 @@ export default function HomePage() {
         <button
           type="submit"
           disabled={!selectedMood || loading}
-          className="w-full py-3.5 px-6 rounded-2xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 text-white font-semibold text-base transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 flex items-center justify-center gap-2"
+          className="w-full py-4 px-6 rounded-full bg-[#7aa2ff] hover:bg-[#93b4ff] disabled:bg-[#2a3560] disabled:text-[#9aa6d1] text-[#0b1020] font-bold text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#151c36] focus-visible:ring-[#fde68a] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
         >
           {loading ? (
             <>
               <svg
-                className="animate-spin h-5 w-5 text-white"
+                className="animate-spin motion-reduce:animate-none h-5 w-5"
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path
                   className="opacity-75"
                   fill="currentColor"

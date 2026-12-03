@@ -8,87 +8,92 @@ interface SafetyScreenProps {
 
 export function SafetyScreen({ onBack }: SafetyScreenProps) {
   return (
-    <div className="max-w-xl mx-auto my-6 p-6 sm:p-8 bg-white border border-rose-200/80 rounded-3xl shadow-sm text-slate-800">
-      <div className="flex items-center gap-3 text-rose-600 mb-4">
-        <div className="w-10 h-10 rounded-2xl bg-rose-50 flex items-center justify-center">
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
-        </div>
-        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+    <div className="max-w-xl mx-auto my-auto night-card rounded-3xl p-6 sm:p-8 text-center space-y-6 animate-night-in">
+      <div className="w-14 h-14 rounded-full bg-[#1a2347] border border-[#fde68a]/40 text-[#fde68a] mx-auto flex items-center justify-center shadow-[0_0_24px_-6px_rgba(253,230,138,0.45)]">
+        <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z" />
+        </svg>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#e8ecff] tracking-tight">
           Your wellbeing and safety come first
         </h2>
+        <p className="text-[#9aa6d1] text-sm sm:text-base leading-relaxed">
+          It sounds like you might be going through a very difficult moment. Mindora is a self-care reflection tool and isn&apos;t equipped to provide crisis support or emergency help.
+        </p>
       </div>
 
-      <div className="space-y-4 text-slate-600 text-sm sm:text-base leading-relaxed">
-        <p>
-          It sounds like you might be going through an especially difficult or overwhelming moment.
-          Mindora is designed only for small everyday stress breaks and cannot provide crisis or
-          medical support.
-        </p>
+      <div className="rounded-2xl p-5 text-left space-y-4 bg-[#0b1020]/70 border border-[#2a3560]">
+        <h3 className="font-semibold text-[#e8ecff] text-base">
+          Please consider reaching out to someone who can help right now:
+        </h3>
 
-        <p className="font-medium text-slate-800">
-          Please consider reaching out right now to someone who can help support you:
-        </p>
-
-        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-3.5 text-sm">
-          <div className="flex items-start gap-3">
-            <span className="text-xl">🤝</span>
+        <ul className="space-y-3.5 text-sm text-[#e8ecff]">
+          <li className="flex items-start gap-3">
+            <span className="shrink-0 w-6 h-6 rounded-full bg-[#7aa2ff]/20 border border-[#7aa2ff]/50 text-[#7aa2ff] flex items-center justify-center font-bold text-xs mt-0.5">
+              1
+            </span>
             <div>
-              <div className="font-semibold text-slate-900">A Trusted Person</div>
-              <div className="text-slate-600">
-                Call, text, or sit with a close friend, family member, mentor, or colleague who can
-                be with you right now.
-              </div>
+              <strong className="text-[#e8ecff] block">A Trusted Person</strong>
+              <span className="text-[#9aa6d1]">Call or text a friend, family member, or someone you trust to be with you.</span>
             </div>
-          </div>
+          </li>
 
-          <div className="flex items-start gap-3">
-            <span className="text-xl">📞</span>
+          <li className="flex items-start gap-3">
+            <span className="shrink-0 w-6 h-6 rounded-full bg-[#fde68a]/20 border border-[#fde68a]/40 text-[#fde68a] flex items-center justify-center font-bold text-xs mt-0.5">
+              2
+            </span>
             <div>
-              <div className="font-semibold text-slate-900">Local Crisis Helpline</div>
-              <div className="text-slate-600">
-                Trained listeners are available 24/7, free and confidential:
-                <ul className="mt-1 space-y-0.5 list-disc list-inside text-xs sm:text-sm text-slate-700">
-                  <li><strong>US &amp; Canada:</strong> Call or text <strong>988</strong></li>
-                  <li><strong>United Kingdom:</strong> Call <strong>111</strong> (NHS) or <strong>116 123</strong> (Samaritans)</li>
-                  <li><strong>Australia:</strong> Call <strong>13 11 14</strong> (Lifeline)</li>
-                  <li><strong>International:</strong> Find your local helpline at <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" className="text-teal-700 underline font-medium">findahelpline.com</a> or <a href="https://www.befrienders.org" target="_blank" rel="noopener noreferrer" className="text-teal-700 underline font-medium">befrienders.org</a></li>
-                </ul>
-              </div>
+              <strong className="text-[#e8ecff] block">Local Crisis Helpline</strong>
+              <span className="text-[#9aa6d1]">
+                Reach free, confidential support: US/Canada dial{' '}
+                <a href="tel:988" className="text-[#fde68a] font-semibold underline">988</a>, UK dial{' '}
+                <a href="tel:111" className="text-[#fde68a] font-semibold underline">111</a> or{' '}
+                <a href="tel:116123" className="text-[#fde68a] font-semibold underline">116 123</a>, Australia dial{' '}
+                <a href="tel:131114" className="text-[#fde68a] font-semibold underline">13 11 14</a>, or find global support at{' '}
+                <a
+                  href="https://findahelpline.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#7aa2ff] font-semibold underline"
+                >
+                  findahelpline.com
+                </a>{' '}
+                or{' '}
+                <a
+                  href="https://www.befrienders.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#7aa2ff] font-semibold underline"
+                >
+                  befrienders.org
+                </a>.
+              </span>
             </div>
-          </div>
+          </li>
 
-          <div className="flex items-start gap-3">
-            <span className="text-xl">🚑</span>
+          <li className="flex items-start gap-3">
+            <span className="shrink-0 w-6 h-6 rounded-full bg-[#7aa2ff]/20 border border-[#7aa2ff]/50 text-[#7aa2ff] flex items-center justify-center font-bold text-xs mt-0.5">
+              3
+            </span>
             <div>
-              <div className="font-semibold text-slate-900">Local Emergency Services</div>
-              <div className="text-slate-600">
-                If you feel in immediate danger of hurting yourself or someone else, please dial your
-                local emergency number (e.g. 911, 999, 112) or go to the nearest emergency room.
-              </div>
+              <strong className="text-[#e8ecff] block">Local Emergency Services</strong>
+              <span className="text-[#9aa6d1]">
+                If you are in immediate physical danger, please call your local emergency number (e.g., 911, 999, 112) or visit the nearest emergency center.
+              </span>
             </div>
-          </div>
-        </div>
+          </li>
+        </ul>
       </div>
 
-      <div className="mt-6 flex justify-end">
+      <div className="pt-2">
         <button
           type="button"
           onClick={onBack}
-          className="px-5 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+          className="px-6 py-3 rounded-full bg-[#1a2347] hover:bg-[#232f5c] border border-[#2a3560] text-[#e8ecff] font-semibold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7aa2ff]"
         >
-          Return to Check-in
+          ← Return to Check-in
         </button>
       </div>
     </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, use } from 'react';
+import React, { useEffect, useRef, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Activity, Rating, Session } from '@/types';
@@ -19,12 +19,12 @@ export default function ActivityPlayerPage({ params }: PageProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
 
-  // Flow states
   const [isCompleted, setIsCompleted] = useState(false);
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
+  const [selectedRating, setSelectedRating] = useState<Rating | null>(null);
   const [showStopConfirm, setShowStopConfirm] = useState(false);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Fetch session & activity details
   useEffect(() => {
     async function loadSession() {
       try {
@@ -51,7 +51,6 @@ export default function ActivityPlayerPage({ params }: PageProps) {
     }
   }, [sessionId]);
 
-  // Mark session complete in API
   const handleCompleteActivity = async () => {
     try {
       await fetch('/api/session/complete', {
@@ -65,9 +64,9 @@ export default function ActivityPlayerPage({ params }: PageProps) {
     setIsCompleted(true);
   };
 
-  // Submit feedback rating
   const handleFeedback = async (rating: Rating) => {
     try {
+      setSelectedRating(rating);
       setSubmittingFeedback(true);
       await fetch('/api/feedback', {
         method: 'POST',
@@ -75,9 +74,9 @@ export default function ActivityPlayerPage({ params }: PageProps) {
         body: JSON.stringify({ sessionId, rating }),
       });
 
-      const params =
+      const urlParams =
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-      const stage = params?.get('stage');
+      const stage = urlParams?.get('stage');
 
       if (stage === 'now') {
         try {
@@ -100,34 +99,48 @@ export default function ActivityPlayerPage({ params }: PageProps) {
     }
   };
 
-  // Stop activity handler
   const handleStop = () => {
-    const params =
+    const urlParams =
       typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    if (params?.get('stage') === 'now') {
+    if (urlParams?.get('stage') === 'now') {
       router.push('/?view=plan');
     } else {
       router.push('/dashboard');
     }
   };
 
+  // Optional long-press stop gesture on outer frame (plus always-visible Stop button)
+  const startHoldToStop = () => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = setTimeout(() => {
+      setShowStopConfirm(true);
+    }, 700);
+  };
+
+  const cancelHoldToStop = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
-        <div className="w-8 h-8 border-3 border-teal-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-slate-500 font-medium">Preparing your space...</p>
+        <div className="w-8 h-8 border-2 border-[#7aa2ff] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+        <p className="text-sm text-[#9aa6d1] font-medium">Preparing your quiet night space...</p>
       </div>
     );
   }
 
   if (error || !activity || !session) {
     return (
-      <div className="max-w-md mx-auto my-12 p-6 bg-white border border-slate-200 rounded-3xl text-center space-y-4">
-        <h2 className="text-xl font-bold text-slate-900">Activity Not Found</h2>
-        <p className="text-sm text-slate-600">{error || 'Session could not be located.'}</p>
+      <div className="max-w-md mx-auto my-12 p-6 night-card rounded-3xl text-center space-y-4">
+        <h2 className="text-xl font-bold text-[#e8ecff]">Activity Not Found</h2>
+        <p className="text-sm text-[#9aa6d1]">{error || 'Session could not be located.'}</p>
         <Link
           href="/"
-          className="inline-block px-5 py-2.5 bg-teal-600 text-white rounded-xl text-sm font-semibold hover:bg-teal-700"
+          className="inline-block px-5 py-2.5 bg-[#7aa2ff] text-[#0b1020] rounded-full text-sm font-bold"
         >
           Return to Check-in
         </Link>
@@ -135,35 +148,40 @@ export default function ActivityPlayerPage({ params }: PageProps) {
     );
   }
 
-  // SCREEN 4: Feedback Screen
+  // SCREEN 4: Feedback with 3 Large Circular Glowing Buttons
   if (isCompleted) {
     return (
-      <div className="max-w-lg mx-auto my-auto p-6 sm:p-8 bg-white border border-slate-200/80 rounded-3xl shadow-sm text-center space-y-6">
-        <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 mx-auto flex items-center justify-center text-2xl shadow-sm">
-          ✨
+      <div className="max-w-lg mx-auto my-auto night-card rounded-3xl p-6 sm:p-8 text-center space-y-6 animate-night-in">
+        <div className="w-12 h-12 rounded-full bg-[#1a2347] border border-[#fde68a]/40 mx-auto flex items-center justify-center shadow-[0_0_24px_-4px_rgba(253,230,138,0.5)]">
+          <span className="text-xl" aria-hidden="true">🌙</span>
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#e8ecff]">
             Activity Finished
           </h2>
-          <p className="text-slate-600 text-sm sm:text-base">
-            Take a moment to check in with yourself.
+          <p className="text-[#9aa6d1] text-sm sm:text-base">
+            Take a quiet moment before returning.
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
-          <p className="font-semibold text-slate-800 text-base">
+        <div className="p-5 rounded-3xl bg-[#0b1020]/70 border border-[#2a3560] space-y-5">
+          <p className="font-semibold text-[#e8ecff] text-base">
             Was this activity helpful?
           </p>
-          <div className="grid grid-cols-3 gap-2.5">
+
+          <div className="flex items-center justify-center gap-3 sm:gap-5">
             <button
               type="button"
               disabled={submittingFeedback}
               onClick={() => handleFeedback('yes')}
-              className="p-3.5 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50/80 text-emerald-800 font-semibold text-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 flex flex-col items-center gap-1 shadow-xs disabled:opacity-50"
+              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border font-semibold text-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a] flex flex-col items-center justify-center gap-1 disabled:opacity-50 cursor-pointer ${
+                selectedRating === 'yes'
+                  ? 'bg-[#fde68a]/25 border-[#fde68a] text-[#fde68a] shadow-[0_0_28px_rgba(253,230,138,0.6)] scale-105'
+                  : 'bg-[#151c36] hover:bg-[#1a2347] border-[#2a3560] hover:border-[#fde68a]/70 text-[#e8ecff]'
+              }`}
             >
-              <span className="text-xl">🌿</span>
+              <span className="text-xl" aria-hidden="true">🌕</span>
               <span>Yes</span>
             </button>
 
@@ -171,9 +189,13 @@ export default function ActivityPlayerPage({ params }: PageProps) {
               type="button"
               disabled={submittingFeedback}
               onClick={() => handleFeedback('a_little')}
-              className="p-3.5 rounded-xl border border-amber-200 bg-white hover:bg-amber-50/80 text-amber-800 font-semibold text-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 flex flex-col items-center gap-1 shadow-xs disabled:opacity-50"
+              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border font-semibold text-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7aa2ff] flex flex-col items-center justify-center gap-1 disabled:opacity-50 cursor-pointer ${
+                selectedRating === 'a_little'
+                  ? 'bg-[#7aa2ff]/25 border-[#7aa2ff] text-[#e8ecff] shadow-[0_0_28px_rgba(122,162,255,0.6)] scale-105'
+                  : 'bg-[#151c36] hover:bg-[#1a2347] border-[#2a3560] hover:border-[#7aa2ff]/70 text-[#e8ecff]'
+              }`}
             >
-              <span className="text-xl">🌤️</span>
+              <span className="text-xl" aria-hidden="true">🌗</span>
               <span>A little</span>
             </button>
 
@@ -181,13 +203,18 @@ export default function ActivityPlayerPage({ params }: PageProps) {
               type="button"
               disabled={submittingFeedback}
               onClick={() => handleFeedback('no')}
-              className="p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 flex flex-col items-center gap-1 shadow-xs disabled:opacity-50"
+              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border font-semibold text-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9aa6d1] flex flex-col items-center justify-center gap-1 disabled:opacity-50 cursor-pointer ${
+                selectedRating === 'no'
+                  ? 'bg-[#2a3560]/60 border-[#9aa6d1] text-[#e8ecff] shadow-[0_0_24px_rgba(154,166,209,0.45)] scale-105'
+                  : 'bg-[#151c36] hover:bg-[#1a2347] border-[#2a3560] hover:border-[#9aa6d1]/70 text-[#e8ecff]'
+              }`}
             >
-              <span className="text-xl">☁️</span>
+              <span className="text-xl" aria-hidden="true">🌑</span>
               <span>No</span>
             </button>
           </div>
-          <p className="text-[11px] text-slate-400">
+
+          <p className="text-[11px] text-[#9aa6d1]">
             Your feedback quietly guides future recommendations.
           </p>
         </div>
@@ -197,7 +224,7 @@ export default function ActivityPlayerPage({ params }: PageProps) {
             type="button"
             disabled={submittingFeedback}
             onClick={() => router.push('/dashboard')}
-            className="text-xs text-slate-400 hover:text-slate-600 underline"
+            className="text-xs text-[#9aa6d1] hover:text-[#e8ecff] underline cursor-pointer"
           >
             Skip feedback and view dashboard
           </button>
@@ -206,16 +233,21 @@ export default function ActivityPlayerPage({ params }: PageProps) {
     );
   }
 
-  // SCREEN 3: Active Activity Player
+  // SCREEN 3: Minimal Full-Screen Night Player
   return (
-    <div className="space-y-6 flex-1 flex flex-col justify-between">
+    <div
+      onPointerDown={startHoldToStop}
+      onPointerUp={cancelHoldToStop}
+      onPointerCancel={cancelHoldToStop}
+      className="flex-1 flex flex-col justify-between bg-[#0b1020]/95 night-starfield border border-[#2a3560] rounded-3xl p-5 sm:p-7 min-h-[74vh] shadow-2xl animate-night-in"
+    >
       {/* Top Header Bar with Prominent ALWAYS-VISIBLE STOP BUTTON */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-200/80">
+      <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#2a3560]">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-teal-600">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#7aa2ff]">
             {activity.type} practice
           </span>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#e8ecff] tracking-tight">
             {activity.title}
           </h1>
         </div>
@@ -223,29 +255,27 @@ export default function ActivityPlayerPage({ params }: PageProps) {
         {/* STOP BUTTON */}
         <button
           type="button"
-          onClick={() => setShowStopConfirm(true)}
-          className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200/80 hover:border-rose-200 font-semibold text-xs sm:text-sm transition-colors flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowStopConfirm(true);
+          }}
+          className="px-4 py-2 rounded-full bg-[#151c36] hover:bg-rose-950/70 text-[#e8ecff] hover:text-rose-100 border border-[#2a3560] hover:border-rose-400/60 font-semibold text-xs sm:text-sm transition-colors flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 cursor-pointer"
           aria-label="Stop activity"
         >
-          <span className="w-2.5 h-2.5 rounded-xs bg-rose-500" />
+          <span className="w-2.5 h-2.5 rounded-xs bg-rose-400" />
           <span>Stop</span>
         </button>
       </div>
 
-      {/* Activity-Specific Player Area */}
-      <div className="flex-1 flex flex-col items-center justify-center py-4 sm:py-6">
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col items-center justify-center py-6">
         {activity.type === 'breathing' && (
-          <BreathingPlayer
-            activity={activity}
-            onComplete={handleCompleteActivity}
-          />
+          <BreathingPlayer activity={activity} onComplete={handleCompleteActivity} />
         )}
 
         {activity.type === 'grounding' && (
-          <GroundingPlayer
-            activity={activity}
-            onComplete={handleCompleteActivity}
-          />
+          <GroundingPlayer activity={activity} onComplete={handleCompleteActivity} />
         )}
 
         {activity.type === 'journaling' && (
@@ -257,33 +287,37 @@ export default function ActivityPlayerPage({ params }: PageProps) {
         )}
 
         {activity.type === 'break' && (
-          <BreakPlayer
-            activity={activity}
-            onComplete={handleCompleteActivity}
-          />
+          <BreakPlayer activity={activity} onComplete={handleCompleteActivity} />
         )}
       </div>
 
+      <p className="text-[11px] text-center text-[#9aa6d1]/75 pt-2">
+        Tap Stop or long-press anytime to end early
+      </p>
+
       {/* Stop Confirmation Dialog */}
       {showStopConfirm && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-xl border border-slate-100">
-            <h3 className="text-lg font-bold text-slate-900">Stop this practice?</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              You can stop anytime without pressure. Would you like to finish or return to your dashboard?
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 bg-[#050814]/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="night-card rounded-3xl p-6 max-w-sm w-full space-y-4">
+            <h3 className="text-lg font-bold text-[#e8ecff]">Stop this practice?</h3>
+            <p className="text-sm text-[#9aa6d1] leading-relaxed">
+              You can pause or rest anytime without pressure.
             </p>
             <div className="flex gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setShowStopConfirm(false)}
-                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm hover:bg-slate-50"
+                className="flex-1 py-2.5 px-4 rounded-full border border-[#2a3560] bg-[#0b1020] text-[#e8ecff] font-medium text-sm hover:bg-[#1a2347] cursor-pointer"
               >
                 Continue
               </button>
               <button
                 type="button"
                 onClick={handleStop}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 text-white font-medium text-sm hover:bg-rose-700"
+                className="flex-1 py-2.5 px-4 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm cursor-pointer"
               >
                 End Now
               </button>
@@ -296,35 +330,34 @@ export default function ActivityPlayerPage({ params }: PageProps) {
 }
 
 // ------------------------------------------------------------- //
-// SUB-PLAYER 1: Breathing Player
+// SUB-PLAYER 1: Minimal Glowing Moon Breathing Player (Tap Anywhere Pause)
 // ------------------------------------------------------------- //
 interface BreathingStep {
   label: string;
-  duration: number; // in seconds
-  scale: string;
+  duration: number;
+  expanded: boolean;
 }
 
 function getBreathingPattern(activityId: string): BreathingStep[] {
   if (activityId === '4-7-8-breathing') {
     return [
-      { label: 'Inhale', duration: 4, scale: 'scale-135' },
-      { label: 'Hold', duration: 7, scale: 'scale-135' },
-      { label: 'Exhale', duration: 8, scale: 'scale-100' },
+      { label: 'Inhale', duration: 4, expanded: true },
+      { label: 'Hold', duration: 7, expanded: true },
+      { label: 'Exhale', duration: 8, expanded: false },
     ];
   }
   if (activityId === 'physiological-sigh') {
     return [
-      { label: 'Deep Inhale', duration: 2, scale: 'scale-125' },
-      { label: 'Top Inhale', duration: 1, scale: 'scale-135' },
-      { label: 'Long Sigh', duration: 4, scale: 'scale-100' },
+      { label: 'Deep Inhale', duration: 2, expanded: true },
+      { label: 'Top Inhale', duration: 1, expanded: true },
+      { label: 'Long Sigh', duration: 4, expanded: false },
     ];
   }
-  // Default: Box Breathing (4-4-4-4)
   return [
-    { label: 'Inhale', duration: 4, scale: 'scale-135' },
-    { label: 'Hold', duration: 4, scale: 'scale-135' },
-    { label: 'Exhale', duration: 4, scale: 'scale-100' },
-    { label: 'Hold', duration: 4, scale: 'scale-100' },
+    { label: 'Inhale', duration: 4, expanded: true },
+    { label: 'Hold', duration: 4, expanded: true },
+    { label: 'Exhale', duration: 4, expanded: false },
+    { label: 'Hold', duration: 4, expanded: false },
   ];
 }
 
@@ -336,10 +369,11 @@ function BreathingPlayer({
   onComplete: () => void;
 }) {
   const pattern = getBreathingPattern(activity.id);
+  const totalDuration = Math.max(activity.duration_minutes * 60, 30);
   const [stepIndex, setStepIndex] = useState(0);
   const [stepSecondsLeft, setStepSecondsLeft] = useState(pattern[0].duration);
   const [isPaused, setIsPaused] = useState(false);
-  const [totalSecondsLeft, setTotalSecondsLeft] = useState(activity.duration_minutes * 60);
+  const [totalSecondsLeft, setTotalSecondsLeft] = useState(totalDuration);
 
   const currentStep = pattern[stepIndex];
 
@@ -347,7 +381,6 @@ function BreathingPlayer({
     if (isPaused) return;
 
     const timer = setInterval(() => {
-      // Decrement step counter
       setStepSecondsLeft((prev) => {
         if (prev <= 1) {
           const nextIndex = (stepIndex + 1) % pattern.length;
@@ -357,7 +390,6 @@ function BreathingPlayer({
         return prev - 1;
       });
 
-      // Decrement total timer
       setTotalSecondsLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
@@ -377,60 +409,82 @@ function BreathingPlayer({
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
+  const progressPct = Math.round(((totalDuration - totalSecondsLeft) / totalDuration) * 100);
+
   return (
-    <div className="w-full flex flex-col items-center justify-center space-y-8 my-auto">
-      {/* Animated Breathing Circle */}
+    <div
+      onClick={() => setIsPaused((p) => !p)}
+      role="button"
+      tabIndex={0}
+      aria-label={isPaused ? 'Tap to resume breathing' : 'Tap anywhere to pause breathing'}
+      onKeyDown={(e) => {
+        if (e.key === ' ') {
+          e.preventDefault();
+          setIsPaused((p) => !p);
+        }
+      }}
+      className="w-full flex flex-col items-center justify-center space-y-8 cursor-pointer select-none focus:outline-none"
+    >
+      {/* Glowing Moon-shaped Orb */}
       <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
-        {/* Outer aura pulse */}
+        {/* Soft ambient halo */}
         <div
-          className={`
-            absolute inset-0 rounded-full bg-teal-100/60 blur-xl transition-transform ease-in-out
-            motion-reduce:transition-none
-            ${currentStep.scale}
-          `}
+          className={`absolute inset-4 rounded-full bg-[#fde68a]/15 blur-2xl transition-transform ease-in-out motion-reduce:transition-none ${
+            currentStep.expanded ? 'scale-125' : 'scale-90'
+          }`}
           style={{ transitionDuration: `${currentStep.duration}s` }}
         />
 
-        {/* Middle gradient ring */}
+        {/* Warm Moon Orb */}
         <div
-          className={`
-            absolute w-52 h-52 sm:w-60 sm:h-60 rounded-full bg-gradient-to-tr from-teal-200/80 to-emerald-200/70 transition-transform ease-in-out
-            motion-reduce:transition-none
-            ${currentStep.scale}
-          `}
-          style={{ transitionDuration: `${currentStep.duration}s` }}
-        />
-
-        {/* Central Core */}
-        <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-white shadow-md border border-teal-100 flex flex-col items-center justify-center text-center p-4">
-          <span className="text-xs uppercase tracking-wider font-semibold text-teal-600 mb-1">
+          className={`relative w-44 h-44 sm:w-48 sm:h-48 rounded-full flex flex-col items-center justify-center text-center transition-transform ease-in-out motion-reduce:transition-none border border-[#fde68a]/50 ${
+            currentStep.expanded ? 'scale-125' : 'scale-95'
+          }`}
+          style={{
+            transitionDuration: `${currentStep.duration}s`,
+            background:
+              'radial-gradient(circle at 35% 30%, #fef3c7 0%, #fde68a 45%, #7aa2ff 120%)',
+            boxShadow: '0 0 54px -10px rgba(253, 230, 138, 0.55)',
+          }}
+        >
+          <span
+            key={stepIndex}
+            className="text-xs uppercase tracking-[0.2em] font-bold text-[#0b1020] animate-night-in"
+          >
             {currentStep.label}
           </span>
-          <span className="text-3xl sm:text-4xl font-extrabold text-slate-800 tabular-nums">
+          <span className="text-4xl font-extrabold text-[#0b1020] tabular-nums mt-0.5">
             {stepSecondsLeft}
           </span>
         </div>
       </div>
 
-      {/* Session progress and controls */}
-      <div className="text-center space-y-3">
-        <div className="text-sm font-medium text-slate-500 tabular-nums">
+      {/* Tap-anywhere status + thin countdown line */}
+      <div className="w-full max-w-xs space-y-3 text-center">
+        <p className="text-xs font-medium text-[#9aa6d1]">
+          {isPaused ? 'Paused — tap anywhere to resume' : 'Tap anywhere to pause'}
+        </p>
+
+        {/* Thin countdown line */}
+        <div className="w-full h-0.5 rounded-full bg-[#2a3560] overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-[#7aa2ff] to-[#fde68a] transition-all duration-1000 linear motion-reduce:transition-none"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        <div className="text-xs text-[#9aa6d1] tabular-nums">
           Remaining: {formatTime(totalSecondsLeft)}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="pt-2">
           <button
             type="button"
-            onClick={() => setIsPaused(!isPaused)}
-            className="px-5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors shadow-xs"
-          >
-            {isPaused ? 'Resume' : 'Pause'}
-          </button>
-
-          <button
-            type="button"
-            onClick={onComplete}
-            className="px-5 py-2 rounded-full bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition-colors shadow-xs"
+            onClick={(e) => {
+              e.stopPropagation();
+              onComplete();
+            }}
+            className="px-5 py-2.5 rounded-full bg-[#151c36] hover:bg-[#7aa2ff] text-[#e8ecff] hover:text-[#0b1020] border border-[#2a3560] font-semibold text-sm transition-colors cursor-pointer"
           >
             Finish Early
           </button>
@@ -471,41 +525,41 @@ function GroundingPlayer({
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto flex flex-col space-y-6 my-auto">
-      {/* Progress Dots */}
-      <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
+    <div
+      onPointerDown={(e) => e.stopPropagation()}
+      className="w-full max-w-lg mx-auto flex flex-col space-y-6 my-auto"
+    >
+      <div className="flex items-center justify-between text-xs font-semibold text-[#9aa6d1]">
         <span>Step {currentStepIndex + 1} of {steps.length}</span>
         <div className="flex gap-1.5">
           {steps.map((_, idx) => (
             <div
               key={idx}
-              className={`h-1.5 rounded-full transition-all ${
+              className={`h-1 rounded-full transition-all motion-reduce:transition-none ${
                 idx === currentStepIndex
-                  ? 'w-6 bg-teal-600'
+                  ? 'w-7 bg-[#fde68a]'
                   : idx < currentStepIndex
-                  ? 'w-2 bg-teal-300'
-                  : 'w-2 bg-slate-200'
+                  ? 'w-2.5 bg-[#7aa2ff]'
+                  : 'w-2 bg-[#2a3560]'
               }`}
             />
           ))}
         </div>
       </div>
 
-      {/* Step Content Card */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm min-h-[220px] flex flex-col justify-center text-center space-y-4">
-        <div className="text-3xl">🧘</div>
-        <p className="text-lg sm:text-xl font-medium text-slate-800 leading-relaxed">
+      <div className="night-card rounded-3xl p-6 sm:p-8 min-h-[220px] flex flex-col justify-center text-center space-y-4">
+        <div className="text-3xl" aria-hidden="true">🌙</div>
+        <p className="text-lg sm:text-xl font-medium text-[#e8ecff] leading-relaxed">
           {steps[currentStepIndex]}
         </p>
       </div>
 
-      {/* Step navigation buttons */}
       <div className="flex items-center justify-between gap-3 pt-2">
         <button
           type="button"
           onClick={handleBack}
           disabled={isFirst}
-          className="px-5 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 disabled:opacity-30 disabled:pointer-events-none"
+          className="px-5 py-2.5 rounded-full border border-[#2a3560] bg-[#151c36] text-[#e8ecff] font-semibold text-sm hover:bg-[#1a2347] disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
         >
           ← Back
         </button>
@@ -513,7 +567,7 @@ function GroundingPlayer({
         <button
           type="button"
           onClick={handleNext}
-          className="px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+          className="px-6 py-2.5 rounded-full bg-[#7aa2ff] hover:bg-[#93b4ff] text-[#0b1020] font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a] cursor-pointer"
         >
           {isLast ? 'Complete Practice →' : 'Next Step →'}
         </button>
@@ -565,16 +619,17 @@ function JournalingPlayer({
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto flex flex-col space-y-5 my-auto">
-      {/* Prompt Card */}
-      <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 text-amber-950 space-y-1">
-        <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
+    <div
+      onPointerDown={(e) => e.stopPropagation()}
+      className="w-full max-w-lg mx-auto flex flex-col space-y-5 my-auto"
+    >
+      <div className="night-card rounded-2xl p-4 sm:p-5 text-[#e8ecff] space-y-1">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#fde68a]">
           Reflective Prompt
         </span>
         <p className="text-sm sm:text-base font-medium leading-relaxed">{prompt}</p>
       </div>
 
-      {/* Journal Textarea */}
       <div className="space-y-1.5">
         <textarea
           name="journal-entry"
@@ -584,20 +639,19 @@ function JournalingPlayer({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Write freely here. This entry is stored privately on your device and will never be shared..."
-          className="w-full p-4 rounded-2xl border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all resize-none shadow-sm"
+          className="w-full p-4 rounded-2xl border border-[#2a3560] bg-[#151c36] night-starfield placeholder:text-[#9aa6d1]/75 text-[#e8ecff] text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#7aa2ff] transition-all resize-none"
         />
-        <div className="flex justify-between text-xs text-slate-400 px-1">
+        <div className="flex justify-between text-xs text-[#9aa6d1] px-1">
           <span>Encrypted &amp; private to your device</span>
-          <span>{text.length} characters</span>
+          <span className="tabular-nums">{text.length} characters</span>
         </div>
       </div>
 
-      {/* Actions */}
       <div className="flex items-center justify-between gap-3 pt-2">
         <button
           type="button"
           onClick={onComplete}
-          className="text-xs text-slate-400 hover:text-slate-600 underline"
+          className="text-xs text-[#9aa6d1] hover:text-[#e8ecff] underline cursor-pointer"
         >
           Skip writing and finish
         </button>
@@ -606,7 +660,7 @@ function JournalingPlayer({
           type="button"
           disabled={saving}
           onClick={handleSave}
-          className="px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-50"
+          className="px-6 py-2.5 rounded-full bg-[#7aa2ff] hover:bg-[#93b4ff] text-[#0b1020] font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a] disabled:opacity-50 cursor-pointer"
         >
           {saving ? 'Saving...' : 'Save & Finish →'}
         </button>
@@ -616,7 +670,7 @@ function JournalingPlayer({
 }
 
 // ------------------------------------------------------------- //
-// SUB-PLAYER 4: Break Player
+// SUB-PLAYER 4: Minimal Break Player
 // ------------------------------------------------------------- //
 function BreakPlayer({
   activity,
@@ -625,7 +679,8 @@ function BreakPlayer({
   activity: Activity;
   onComplete: () => void;
 }) {
-  const [secondsLeft, setSecondsLeft] = useState(activity.duration_minutes * 60);
+  const totalDuration = Math.max(activity.duration_minutes * 60, 30);
+  const [secondsLeft, setSecondsLeft] = useState(totalDuration);
   const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
@@ -657,49 +712,53 @@ function BreakPlayer({
     'Roll your shoulders and drink a glass of fresh water.',
   ];
 
+  const progressPct = Math.round(((totalDuration - secondsLeft) / totalDuration) * 100);
+
   return (
-    <div className="w-full max-w-lg mx-auto flex flex-col items-center text-center space-y-6 my-auto">
-      {/* Big Timer */}
-      <div className="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm w-full space-y-2">
-        <div className="text-4xl sm:text-5xl font-black text-slate-800 tabular-nums">
+    <div
+      onClick={() => setIsPaused((p) => !p)}
+      onPointerDown={(e) => e.stopPropagation()}
+      className="w-full max-w-lg mx-auto flex flex-col items-center text-center space-y-5 my-auto cursor-pointer select-none"
+    >
+      <div className="p-6 rounded-3xl night-card w-full space-y-3">
+        <div className="text-4xl sm:text-5xl font-black text-[#e8ecff] tabular-nums">
           {formatTime(secondsLeft)}
         </div>
-        <p className="text-xs text-slate-500 font-medium">Break in progress</p>
+        <div className="w-full h-0.5 rounded-full bg-[#2a3560] overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-[#7aa2ff] to-[#fde68a] transition-all duration-1000"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <p className="text-xs text-[#9aa6d1]">
+          {isPaused ? 'Paused — tap anywhere to resume' : 'Night break in progress — tap anywhere to pause'}
+        </p>
       </div>
 
-      {/* Suggestions List */}
-      <div className="bg-emerald-50/50 border border-emerald-100 rounded-2xl p-5 text-left w-full space-y-2.5">
-        <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
+      <div className="night-card rounded-2xl p-5 text-left w-full space-y-2.5">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#fde68a]">
           Gentle Suggestions
         </span>
-        <ul className="space-y-2 text-sm text-slate-700">
+        <ul className="space-y-2 text-sm text-[#e8ecff]">
           {suggestions.map((step, idx) => (
             <li key={idx} className="flex items-start gap-2">
-              <span className="text-emerald-600 font-bold">•</span>
+              <span className="text-[#7aa2ff] font-bold">•</span>
               <span>{step}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      {/* Controls */}
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setIsPaused(!isPaused)}
-          className="px-5 py-2.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors shadow-xs"
-        >
-          {isPaused ? 'Resume' : 'Pause'}
-        </button>
-
-        <button
-          type="button"
-          onClick={onComplete}
-          className="px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition-colors shadow-sm"
-        >
-          Finish Break Early →
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onComplete();
+        }}
+        className="px-6 py-2.5 rounded-full bg-[#7aa2ff] hover:bg-[#93b4ff] text-[#0b1020] font-bold text-sm transition-colors cursor-pointer"
+      >
+        Finish Break Early →
+      </button>
     </div>
   );
 }
