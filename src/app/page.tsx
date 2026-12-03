@@ -12,6 +12,12 @@ import {
 import { MoodSelector } from '@/components/MoodSelector';
 import { SafetyScreen } from '@/components/SafetyScreen';
 import { RecommendationsView } from '@/components/RecommendationsView';
+import { emitDuskMoodGradient } from '@/components/DuskBackdrop';
+import {
+  DUSK_OPEN_PLAN_EVENT,
+  DUSK_RESET_CHECKIN_EVENT,
+  emitDuskPlanActive,
+} from '@/components/DuskBottomNav';
 
 const ACTIVE_PLAN_STORAGE_KEY = 'mindora_active_plan';
 
@@ -73,6 +79,47 @@ export default function HomePage() {
     } catch {
       // Ignore storage errors
     }
+  }, []);
+
+  // Sync mood gradient & bottom nav pill state
+  useEffect(() => {
+    emitDuskMoodGradient(selectedMood);
+  }, [selectedMood]);
+
+  useEffect(() => {
+    emitDuskPlanActive(Boolean(recommendationData));
+  }, [recommendationData]);
+
+  // Listen to Dusk bottom nav events on home page
+  useEffect(() => {
+    const onReset = () => {
+      setSelectedMood(null);
+      setNote('');
+      setError(null);
+      setIsSafetyTriggered(false);
+      setRecommendationData(null);
+    };
+    const onOpenPlan = () => {
+      try {
+        const raw = sessionStorage.getItem(ACTIVE_PLAN_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as StoredPlanState;
+          if (parsed && parsed.checkinId && (parsed.plan || parsed.recommendations)) {
+            setIsSafetyTriggered(false);
+            setRecommendationData(parsed);
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    window.addEventListener(DUSK_RESET_CHECKIN_EVENT, onReset);
+    window.addEventListener(DUSK_OPEN_PLAN_EVENT, onOpenPlan);
+    return () => {
+      window.removeEventListener(DUSK_RESET_CHECKIN_EVENT, onReset);
+      window.removeEventListener(DUSK_OPEN_PLAN_EVENT, onOpenPlan);
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -147,19 +194,17 @@ export default function HomePage() {
     } catch {
       // ignore
     }
-    setIsSafetyTriggered(false);
-    setRecommendationData(null);
     setSelectedMood(null);
     setNote('');
     setError(null);
+    setIsSafetyTriggered(false);
+    setRecommendationData(null);
   };
 
-  // State 1: Safety Screen
   if (isSafetyTriggered) {
     return <SafetyScreen onBack={handleReset} />;
   }
 
-  // State 2: Ordered Plan / Recommendations View
   if (recommendationData) {
     return (
       <RecommendationsView
@@ -174,7 +219,7 @@ export default function HomePage() {
         situation_by={recommendationData.situation_by}
         constraintsRelaxed={recommendationData.constraintsRelaxed}
         hasNote={recommendationData.hasNote}
-        initialNowDone={recommendationData.nowDone}
+        initialNowDone={Boolean(recommendationData.nowDone)}
         onCancel={handleReset}
         onSafetyTrigger={() => {
           try {
@@ -182,117 +227,142 @@ export default function HomePage() {
           } catch {
             // ignore
           }
-          setIsSafetyTriggered(true);
           setRecommendationData(null);
+          setIsSafetyTriggered(true);
         }}
       />
     );
   }
 
-  // State 3: Check-in Form
   return (
-    <div className="space-y-8 my-auto">
-      <div className="text-center space-y-2">
+    <div className="my-auto py-3 sm:py-6 space-y-6 animate-dusk-in">
+      {/* Evening Header + Mode Pill */}
+      <div className="text-center space-y-3">
         <div className="flex items-center justify-center">
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border backdrop-blur-md ${
               statusMode === 'ai'
-                ? 'bg-purple-50 text-purple-700 border-purple-200'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
+                ? 'bg-[#f472b6]/20 border-[#f472b6]/50 text-[#fbcfe8]'
+                : 'bg-white/10 border-white/25 text-[#c4b5fd]'
             }`}
           >
             <span
+              aria-hidden="true"
               className={`w-1.5 h-1.5 rounded-full ${
-                statusMode === 'ai' ? 'bg-purple-500' : 'bg-slate-400'
+                statusMode === 'ai' ? 'bg-[#f472b6]' : 'bg-[#c4b5fd]'
               }`}
             />
             {statusMode === 'ai' ? 'AI personalisation: on' : 'Rules mode'}
           </span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+
+        <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#f5f3ff]">
           How are you feeling right now?
         </h1>
-        <p className="text-slate-600 text-sm sm:text-base max-w-lg mx-auto">
-          Take a single breath, notice how you feel, and let Mindora suggest 3 gentle, simple practices.
+        <p className="text-[#c4b5fd] text-sm sm:text-base max-w-md mx-auto leading-relaxed">
+          Settle into the evening, pick the sky that fits this moment, and receive three gentle practices.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-6">
-        {/* Mood Selector */}
+      {/* Main Dusk Glass Check-in Panel */}
+      <form onSubmit={handleSubmit} className="dusk-card rounded-3xl p-4 sm:p-6 space-y-5">
         <div className="space-y-2.5">
-          <label className="block text-sm font-semibold text-slate-700">
-            Select your mood <span className="text-rose-500">*</span>
+          <label className="text-xs font-semibold uppercase tracking-wider text-[#c4b5fd] block px-1">
+            Choose your evening sky
           </label>
           <MoodSelector selectedMood={selectedMood} onSelectMood={setSelectedMood} />
         </div>
 
-        {/* Optional Note */}
+        {/* Search-like Pill Note Field with Animated Send Arrow */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label htmlFor="checkin-note" className="block text-sm font-semibold text-slate-700">
-              Add a brief thought <span className="text-xs font-normal text-slate-400">(optional)</span>
-            </label>
-            <span
-              className={`text-xs ${
-                note.length > 280 ? 'text-amber-600 font-semibold' : 'text-slate-400'
-              }`}
+          <label htmlFor="checkin-note" className="text-sm font-semibold text-[#f5f3ff] block px-1">
+            Add a brief note <span className="text-[#c4b5fd] font-normal">(optional)</span>
+          </label>
+
+          <div className="relative flex items-center gap-2 rounded-full bg-indigo-950/60 border border-white/20 focus-within:border-[#f472b6] focus-within:ring-2 focus-within:ring-[#f472b6]/40 pl-3.5 pr-1.5 py-1.5 shadow-inner transition-all">
+            <svg
+              className="w-4 h-4 text-[#c4b5fd] shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
             >
+              <circle cx="11" cy="11" r="7" />
+              <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+            </svg>
+
+            <input
+              id="checkin-note"
+              name="checkin-note"
+              type="text"
+              autoComplete="off"
+              data-lpignore="true"
+              maxLength={300}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="What feels heavy, tight, or on your mind? (e.g. deadline pressure...)"
+              className="flex-1 min-w-0 bg-transparent text-sm text-[#f5f3ff] placeholder:text-[#c4b5fd]/75 focus:outline-none py-1.5"
+            />
+
+            <span className="text-[11px] font-medium text-[#c4b5fd] tabular-nums shrink-0 pr-1">
               {note.length}/300
             </span>
-          </div>
 
-          <textarea
-            id="checkin-note"
-            name="checkin-note"
-            autoComplete="off"
-            data-lpignore="true"
-            rows={3}
-            maxLength={300}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="What feels heavy, tight, or on your mind? (e.g. deadline pressure, restless energy...)"
-            className="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white placeholder:text-slate-400 text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all resize-none shadow-sm"
-          />
+            <button
+              type="submit"
+              disabled={!selectedMood || loading}
+              aria-label="Send check-in note"
+              className="w-9 h-9 rounded-full bg-gradient-to-r from-[#f472b6] to-[#fb923c] text-[#1e1b4b] disabled:opacity-35 flex items-center justify-center shrink-0 shadow-md transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5f3ff]"
+            >
+              <svg
+                className={`w-4 h-4 ${selectedMood && !loading ? 'animate-dusk-nudge' : ''}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                aria-hidden="true"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Privacy Disclosure Notice */}
-        <div className="p-3.5 rounded-2xl bg-slate-100/70 border border-slate-200/60 text-xs text-slate-500 flex items-start gap-2.5 leading-relaxed">
-          <span className="text-base leading-none mt-0.5">🔒</span>
+        <div className="p-3.5 rounded-2xl bg-indigo-950/55 border border-white/15 text-xs text-[#e9d5ff] flex items-start gap-2.5 leading-relaxed">
+          <span className="text-base leading-none mt-0.5" aria-hidden="true">
+            🔒
+          </span>
           <div>
-            <strong>Privacy &amp; Data:</strong> Your wellbeing history is stored locally on this
+            <strong className="text-[#f5f3ff]">Privacy &amp; Data:</strong> Your wellbeing history is stored locally on this
             device. When AI personalization is active, your selected mood and note may be sent to
             Google Gemini to explain recommendations, without your name or identifying information.
           </div>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm text-center">
+          <div className="p-3 rounded-2xl bg-rose-950/70 border border-rose-400/50 text-rose-100 text-sm text-center">
             {error}
           </div>
         )}
 
-        {/* Submit Button */}
+        {/* Primary Submit Button */}
         <button
           type="submit"
           disabled={!selectedMood || loading}
-          className="w-full py-3.5 px-6 rounded-2xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 text-white font-semibold text-base transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 flex items-center justify-center gap-2"
+          className="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-[#f472b6] via-[#f472b6] to-[#fb923c] hover:brightness-105 disabled:opacity-45 text-[#1e1b4b] font-bold text-base transition-all shadow-lg shadow-pink-950/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1e1b4b] focus-visible:ring-[#f472b6] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
         >
           {loading ? (
             <>
               <svg
-                className="animate-spin h-5 w-5 text-white"
+                className="animate-spin motion-reduce:animate-none h-5 w-5 text-[#1e1b4b]"
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path
                   className="opacity-75"
                   fill="currentColor"
