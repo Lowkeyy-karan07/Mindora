@@ -59,9 +59,9 @@ export function RecommendationsView({
 }: RecommendationsViewProps) {
   const router = useRouter();
   const [startingActivityId, setStartingActivityId] = useState<string | null>(null);
+  const [isHoveringStartNow, setIsHoveringStartNow] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Build initial "now" and "next" items from plan (with fallback to flat recommendations)
   const fallbackNow: PlanNowItem | undefined =
     plan?.now ||
     (recommendations[0]
@@ -86,6 +86,10 @@ export function RecommendationsView({
   const [isRelaxed, setIsRelaxed] = useState<boolean>(constraintsRelaxed);
   const [nowDone, setNowDone] = useState<boolean>(initialNowDone);
   const [highlightCards, setHighlightCards] = useState<boolean>(false);
+
+  // Later today interactive accordion & completion state
+  const [expandedStepIdx, setExpandedStepIdx] = useState<number | null>(0);
+  const [doneSteps, setDoneSteps] = useState<boolean[]>([false, false, false]);
 
   // Follow-up chat state (ephemeral, client state only)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -223,7 +227,6 @@ export function RecommendationsView({
       let updatedNowState = currentNow;
       let updatedNextState = currentNext;
 
-      // Update ONLY Right now and Next in place; never touch Situation or Later
       if (data.now) {
         updatedNowState = data.now;
         setCurrentNow(data.now);
@@ -274,15 +277,35 @@ export function RecommendationsView({
   const getTypeBadge = (type: string) => {
     switch (type) {
       case 'breathing':
-        return { label: 'Breathing', color: 'bg-sky-50 text-sky-700 border-sky-200', icon: '🌬️' };
+        return {
+          label: 'Breathing',
+          color: 'bg-sky-400/15 text-sky-200 border-sky-300/30',
+          icon: '🌬️',
+        };
       case 'grounding':
-        return { label: 'Grounding', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: '🌿' };
+        return {
+          label: 'Grounding',
+          color: 'bg-[#6ee7b7]/15 text-[#6ee7b7] border-[#6ee7b7]/35',
+          icon: '🌿',
+        };
       case 'journaling':
-        return { label: 'Journaling', color: 'bg-amber-50 text-amber-700 border-amber-200', icon: '📝' };
+        return {
+          label: 'Journaling',
+          color: 'bg-amber-400/15 text-amber-200 border-amber-300/30',
+          icon: '📝',
+        };
       case 'break':
-        return { label: 'Quick Break', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: '☕' };
+        return {
+          label: 'Quick Break',
+          color: 'bg-violet-400/15 text-violet-200 border-violet-300/30',
+          icon: '☕',
+        };
       default:
-        return { label: type, color: 'bg-slate-50 text-slate-700 border-slate-200', icon: '✨' };
+        return {
+          label: type,
+          color: 'bg-white/10 text-[#ecfdf5] border-white/20',
+          icon: '✨',
+        };
     }
   };
 
@@ -297,83 +320,95 @@ export function RecommendationsView({
   const effectiveNextStep = plan?.later?.next_step || next_step;
   const laterSource = plan?.later?.by || sitSource;
   const isNoteInterpreted = Boolean(
-    hasNote &&
-      (plan?.note_interpreted ??
-        (ackSource === 'ai' || sitSource === 'ai'))
+    hasNote && (plan?.note_interpreted ?? (ackSource === 'ai' || sitSource === 'ai'))
   );
 
+  // "Later today" done ring calculations
+  const doneCount = effectiveActionSteps.filter((_, i) => Boolean(doneSteps[i])).length;
+  const laterTotal = effectiveActionSteps.length || 3;
+  const laterRadius = 11;
+  const laterCirc = 2 * Math.PI * laterRadius;
+  const laterOffset = laterCirc * (1 - doneCount / Math.max(1, laterTotal));
+
+  // "Right now" progress arc calculations
+  const nowStarting = Boolean(currentNow && startingActivityId === currentNow.activity.id);
+  const nowProgress = nowDone ? 1 : nowStarting ? 0.92 : isHoveringStartNow ? 0.65 : 0.22;
+  const arcRadius = 16;
+  const arcHalfCirc = Math.PI * arcRadius;
+  const arcDashOffset = arcHalfCirc * (1 - nowProgress);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 mindora-page-enter">
       <div className="text-center space-y-1.5">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#ecfdf5]">
           Your personal wellbeing plan
         </h2>
         {hasNote && isNoteInterpreted && (
-          <p className="text-slate-600 text-xs sm:text-sm font-medium">
+          <p className="text-[#a7c4b8] text-xs sm:text-sm font-medium">
             Based on what you wrote and how you feel
           </p>
         )}
         {hasNote && !isNoteInterpreted && (
-          <p className="text-slate-600 text-xs sm:text-sm font-medium">
+          <p className="text-[#a7c4b8] text-xs sm:text-sm font-medium">
             Turn on AI mode to get suggestions based on your note.
           </p>
         )}
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm text-center">
+        <div
+          role="alert"
+          className="p-3.5 rounded-2xl bg-rose-500/20 border border-rose-300/40 text-rose-100 text-sm text-center"
+        >
           {error}
         </div>
       )}
 
       {/* 1. Acknowledgement, "Looks like you need: X", and why_this_order */}
       {effectiveAck && (
-        <section
-          aria-label="Reflection"
-          className="bg-slate-50 border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-3"
-        >
+        <section aria-label="Reflection" className="forest-glass p-5 sm:p-6 shadow-lg space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-teal-900 text-sm font-semibold">
+            <div className="flex items-center gap-2 text-[#6ee7b7] text-sm font-bold">
               <span aria-hidden="true">🌱</span>
               <span>A gentle reflection for you</span>
             </div>
             <span
-              className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+              className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                 ackSource === 'ai'
-                  ? 'bg-purple-100 text-purple-700'
-                  : 'bg-slate-200/80 text-slate-700'
+                  ? 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40'
+                  : 'bg-white/10 text-[#ecfdf5] border-white/20'
               }`}
             >
               {ackSource === 'ai' ? 'AI' : 'Rules'}
             </span>
           </div>
 
-          <p className="text-sm leading-relaxed text-slate-700">{effectiveAck}</p>
+          <p className="text-sm sm:text-base leading-relaxed text-[#ecfdf5]">{effectiveAck}</p>
 
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {effectiveNeed && (
               <span
                 data-testid="need-tag"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#6ee7b7]/15 text-[#6ee7b7] border border-[#6ee7b7]/35"
               >
                 <span aria-hidden="true">🎯</span>
                 <span>
-                  Looks like you need: <strong className="capitalize">{effectiveNeed}</strong>
+                  Looks like you need: <strong className="capitalize text-[#ecfdf5]">{effectiveNeed}</strong>
                 </span>
               </span>
             )}
           </div>
 
           {effectiveWhyOrder && (
-            <div className="pt-2 border-t border-slate-200/70 flex items-start justify-between gap-2 text-xs text-slate-600 leading-relaxed">
+            <div className="pt-3 border-t border-white/15 flex items-start justify-between gap-2 text-xs text-[#a7c4b8] leading-relaxed">
               <p>
-                <strong className="text-slate-800">Why this order:</strong> {effectiveWhyOrder}
+                <strong className="text-[#ecfdf5]">Why this order:</strong> {effectiveWhyOrder}
               </p>
               <span
-                className={`shrink-0 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                className={`shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                   whyOrderSource === 'ai'
-                    ? 'bg-purple-100 text-purple-700'
-                    : 'bg-slate-200/80 text-slate-700'
+                    ? 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40'
+                    : 'bg-white/10 text-[#ecfdf5] border-white/20'
                 }`}
               >
                 {whyOrderSource === 'ai' ? 'AI' : 'Rules'}
@@ -387,38 +422,38 @@ export function RecommendationsView({
       {effectiveSituation && (
         <section
           aria-label="Your situation"
-          className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-3.5"
+          className="forest-glass p-5 sm:p-6 shadow-lg space-y-3.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-slate-900 font-bold text-base sm:text-lg">
+            <div className="flex items-center gap-2 text-[#ecfdf5] font-extrabold text-base sm:text-lg">
               <span aria-hidden="true">🧭</span>
               <span>Your situation</span>
             </div>
             <span
-              className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+              className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                 sitSource === 'ai'
-                  ? 'bg-purple-100 text-purple-700'
-                  : 'bg-slate-200/80 text-slate-700'
+                  ? 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40'
+                  : 'bg-white/10 text-[#ecfdf5] border-white/20'
               }`}
             >
               {sitSource === 'ai' ? 'AI-written' : 'Template'}
             </span>
           </div>
 
-          <p className="text-sm text-slate-800 leading-relaxed font-medium">
+          <p className="text-sm text-[#ecfdf5] leading-relaxed font-medium">
             {effectiveSituation.summary}
           </p>
 
           {effectiveSituation.what_is_in_your_control && (
-            <div className="bg-teal-50/70 border border-teal-200/70 rounded-2xl p-3.5 text-xs sm:text-sm text-teal-900 flex items-start gap-2.5">
-              <span className="text-teal-700 text-base leading-none mt-0.5" aria-hidden="true">
+            <div className="bg-[#071f19]/55 border border-[#6ee7b7]/25 rounded-[20px] p-4 text-xs sm:text-sm text-[#d5ede3] flex items-start gap-2.5">
+              <span className="text-[#a3e635] text-base leading-none mt-0.5" aria-hidden="true">
                 🎯
               </span>
               <div>
-                <strong className="font-semibold text-teal-950 block mb-0.5">
+                <strong className="font-bold text-[#6ee7b7] block mb-0.5">
                   What&apos;s in your control:
                 </strong>
-                <span className="text-teal-900/90 leading-relaxed">
+                <span className="text-[#ecfdf5]/95 leading-relaxed">
                   {effectiveSituation.what_is_in_your_control}
                 </span>
               </div>
@@ -430,17 +465,17 @@ export function RecommendationsView({
       {isRelaxed && (
         <div
           role="status"
-          className="px-4 py-2.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 text-center"
+          className="px-4 py-2.5 rounded-2xl bg-amber-400/15 border border-amber-300/35 text-xs text-amber-100 text-center"
         >
           We loosened a filter slightly so your Right now and Next options stay gentle and balanced.
         </div>
       )}
 
-      {/* 3. "Right now (about 1-2 minutes)" prominent card + Start now button */}
+      {/* 3. "Right now (about 1-2 minutes)" large glass card with progress arc */}
       {currentNow && (
-        <section aria-label="Right now" className="space-y-2.5">
+        <section aria-label="Right now" className="space-y-3">
           <div className="flex items-center justify-between gap-2 px-1">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-base sm:text-lg font-extrabold text-[#ecfdf5] flex items-center gap-2">
               <span aria-hidden="true">⚡</span>
               <span>Right now (about 1–2 minutes)</span>
             </h3>
@@ -448,16 +483,16 @@ export function RecommendationsView({
               {nowDone && (
                 <span
                   data-testid="now-done-badge"
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#a3e635] text-[#0b2a22]"
                 >
                   ✓ Done
                 </span>
               )}
               <span
-                className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                   currentNow.by === 'ai'
-                    ? 'bg-purple-100 text-purple-700'
-                    : 'bg-slate-200/80 text-slate-700'
+                    ? 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40'
+                    : 'bg-white/10 text-[#ecfdf5] border-white/20'
                 }`}
               >
                 {currentNow.by === 'ai' ? 'AI' : 'Rules'}
@@ -472,41 +507,64 @@ export function RecommendationsView({
             return (
               <div
                 data-testid="now-card"
-                className={`rounded-3xl p-5 sm:p-6 shadow-sm border-2 transition-all duration-200 motion-reduce:transition-none space-y-4 ${
+                className={`forest-glass-strong p-5 sm:p-6 shadow-xl border transition-all duration-200 motion-reduce:transition-none space-y-4 ${
                   nowDone
-                    ? 'bg-emerald-50/30 border-emerald-200/80'
+                    ? 'border-[#a3e635]/70 shadow-[#a3e635]/10'
                     : highlightCards
-                    ? 'bg-teal-50/20 border-teal-500 ring-2 ring-teal-400/50'
-                    : 'bg-white border-teal-500/80'
+                    ? 'border-[#6ee7b7] ring-2 ring-[#6ee7b7]/40'
+                    : 'border-[#6ee7b7]/40'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${typeBadge.color}`}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${typeBadge.color}`}
                     >
                       <span>{typeBadge.icon}</span>
                       <span>{typeBadge.label}</span>
                     </span>
-                    <span className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200/70 px-2.5 py-0.5 rounded-full">
+                    <span className="text-xs font-semibold text-[#6ee7b7] bg-[#071f19]/55 border border-[#6ee7b7]/30 px-2.5 py-0.5 rounded-full">
                       {currentNow.activity.duration_minutes} min • Quick relief
                     </span>
+                  </div>
+
+                  {/* Progress Arc Gauge */}
+                  <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                    <svg className="w-11 h-7" viewBox="0 0 44 26">
+                      <path
+                        d="M 6 22 A 16 16 0 0 1 38 22"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.16)"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M 6 22 A 16 16 0 0 1 38 22"
+                        fill="none"
+                        stroke={nowDone ? '#a3e635' : '#6ee7b7'}
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        strokeDasharray={arcHalfCirc}
+                        strokeDashoffset={arcDashOffset}
+                        className="transition-all duration-300 motion-reduce:transition-none"
+                      />
+                    </svg>
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1.5">
+                  <h4 className="text-xl sm:text-2xl font-extrabold text-[#ecfdf5] mb-2">
                     {currentNow.activity.title}
                   </h4>
-                  <div className="bg-teal-50/70 border border-teal-200/60 rounded-2xl p-3.5 text-sm text-teal-950 font-medium leading-relaxed mb-3">
+                  <div className="bg-[#071f19]/60 border border-[#6ee7b7]/25 rounded-[20px] p-4 text-sm text-[#ecfdf5] font-medium leading-relaxed mb-3">
                     {currentNow.instruction}
                   </div>
-                  <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-xs sm:text-sm text-slate-700 flex items-start gap-2">
-                    <span className="text-teal-600 mt-0.5" aria-hidden="true">
+                  <div className="bg-white/[0.05] border border-white/10 rounded-[18px] p-3 text-xs sm:text-sm text-[#d5ede3] flex items-start gap-2">
+                    <span className="text-[#a3e635] mt-0.5" aria-hidden="true">
                       💡
                     </span>
                     <span>
-                      <strong>Why this:</strong> {currentNow.reason}
+                      <strong className="text-[#ecfdf5]">Why this:</strong> {currentNow.reason}
                     </span>
                   </div>
                 </div>
@@ -514,11 +572,15 @@ export function RecommendationsView({
                 <button
                   type="button"
                   disabled={Boolean(startingActivityId)}
+                  onMouseEnter={() => setIsHoveringStartNow(true)}
+                  onMouseLeave={() => setIsHoveringStartNow(false)}
+                  onFocus={() => setIsHoveringStartNow(true)}
+                  onBlur={() => setIsHoveringStartNow(false)}
                   onClick={() => handleStart(currentNow.activity.id, 'now')}
-                  className={`w-full py-3.5 px-6 rounded-2xl font-bold text-base transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 disabled:opacity-50 ${
+                  className={`w-full py-3.5 px-6 rounded-full font-extrabold text-base transition-all shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b2a22] focus-visible:ring-[#a3e635] disabled:opacity-50 motion-reduce:transition-none ${
                     nowDone
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                      : 'bg-teal-600 hover:bg-teal-700 text-white'
+                      ? 'bg-[#6ee7b7] hover:bg-[#a3e635] text-[#0b2a22]'
+                      : 'bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22]'
                   }`}
                 >
                   {isStarting
@@ -533,31 +595,36 @@ export function RecommendationsView({
         </section>
       )}
 
-      {/* 4. "Next, when you're ready": 2 activity cards */}
+      {/* 4. "Next, when you're ready": horizontally swipeable on mobile, 2-col grid on desktop */}
       {currentNext.length > 0 && (
         <section
           aria-label="Next, when you're ready"
           data-testid="next-section"
           data-highlighted={nowDone ? 'true' : 'false'}
-          className={`space-y-3 rounded-3xl p-4 sm:p-5 transition-all duration-300 motion-reduce:transition-none ${
+          className={`space-y-3 rounded-[28px] transition-all duration-300 motion-reduce:transition-none ${
             nowDone
-              ? 'bg-teal-50/40 border-2 border-teal-400 ring-2 ring-teal-400/40'
+              ? 'forest-glass p-4 sm:p-5 border-2 border-[#a3e635]/60 ring-2 ring-[#a3e635]/25'
               : 'bg-transparent p-0'
           }`}
         >
           <div className="flex items-center justify-between gap-2 px-1">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-base sm:text-lg font-extrabold text-[#ecfdf5] flex items-center gap-2">
               <span aria-hidden="true">🪜</span>
               <span>Next, when you&apos;re ready</span>
             </h3>
-            {nowDone && (
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-600 text-white">
-                Up next
+            <div className="flex items-center gap-2">
+              <span className="sm:hidden text-[11px] font-medium text-[#a7c4b8]">
+                Swipe cards →
               </span>
-            )}
+              {nowDone && (
+                <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#a3e635] text-[#0b2a22]">
+                  Up next
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 sm:overflow-visible">
             {currentNext.map((item) => {
               const { activity, reason, by } = item;
               const typeBadge = getTypeBadge(activity.type);
@@ -567,48 +634,50 @@ export function RecommendationsView({
                 <div
                   key={activity.id}
                   data-testid="next-card"
-                  className={`bg-white border rounded-3xl p-5 shadow-sm flex flex-col justify-between transition-all duration-200 motion-reduce:transition-none ${
+                  className={`min-w-[85%] sm:min-w-0 snap-center shrink-0 forest-glass p-5 shadow-lg flex flex-col justify-between transition-all duration-200 motion-reduce:transition-none ${
                     highlightCards
-                      ? 'border-teal-400 ring-2 ring-teal-400/50 bg-teal-50/10'
-                      : 'border-slate-200/80 hover:border-slate-300'
+                      ? 'border-[#6ee7b7] ring-2 ring-[#6ee7b7]/40'
+                      : 'hover:border-white/30'
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <div className="flex items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${typeBadge.color}`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${typeBadge.color}`}
                         >
                           <span>{typeBadge.icon}</span>
                           <span>{typeBadge.label}</span>
                         </span>
-                        <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-medium text-[#a7c4b8] bg-white/[0.08] px-2.5 py-0.5 rounded-full">
                           {activity.duration_minutes} min
                         </span>
                       </div>
 
                       <span
-                        className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                        className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                           by === 'ai'
-                            ? 'bg-purple-100 text-purple-700'
-                            : 'bg-slate-100 text-slate-600'
+                            ? 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40'
+                            : 'bg-white/10 text-[#ecfdf5] border-white/20'
                         }`}
                       >
                         {by === 'ai' ? 'AI' : 'Rules'}
                       </span>
                     </div>
 
-                    <h4 className="text-lg font-bold text-slate-900 mb-1.5">{activity.title}</h4>
-                    <p className="text-slate-600 text-sm leading-relaxed mb-3">
+                    <h4 className="text-lg font-extrabold text-[#ecfdf5] mb-1.5">
+                      {activity.title}
+                    </h4>
+                    <p className="text-[#a7c4b8] text-sm leading-relaxed mb-3">
                       {activity.description}
                     </p>
 
-                    <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-3 text-xs sm:text-sm text-slate-700 mb-4 flex items-start gap-2">
-                      <span className="text-teal-600 mt-0.5" aria-hidden="true">
+                    <div className="bg-[#071f19]/50 border border-white/10 rounded-[18px] p-3 text-xs sm:text-sm text-[#d5ede3] mb-4 flex items-start gap-2">
+                      <span className="text-[#a3e635] mt-0.5" aria-hidden="true">
                         💡
                       </span>
                       <span>
-                        <strong>Why this:</strong> {reason}
+                        <strong className="text-[#ecfdf5]">Why this:</strong> {reason}
                       </span>
                     </div>
                   </div>
@@ -617,7 +686,7 @@ export function RecommendationsView({
                     type="button"
                     disabled={Boolean(startingActivityId)}
                     onClick={() => handleStart(activity.id, 'next')}
-                    className="w-full px-5 py-2.5 rounded-full bg-slate-900 hover:bg-teal-700 text-white font-semibold text-sm transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 disabled:opacity-50"
+                    className="w-full px-5 py-2.5 rounded-full bg-white/12 hover:bg-[#6ee7b7] text-[#ecfdf5] hover:text-[#0b2a22] border border-white/20 hover:border-transparent font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] disabled:opacity-50"
                   >
                     {isStarting ? 'Starting...' : 'Start Activity →'}
                   </button>
@@ -628,63 +697,149 @@ export function RecommendationsView({
         </section>
       )}
 
-      {/* 5. "Later today": 3 action steps + Disclaimer + "One small step for today" */}
+      {/* 5. "Later today": expandable accordions + tick + "x of 3 done" ring */}
       {(effectiveActionSteps.length > 0 || effectiveNextStep) && (
         <section aria-label="Later today" className="space-y-4">
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+          <div className="forest-glass p-5 sm:p-6 shadow-lg space-y-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <h3 className="text-base sm:text-lg font-extrabold text-[#ecfdf5] flex items-center gap-2">
                 <span aria-hidden="true">🗓️</span>
                 <span>Later today</span>
               </h3>
-              <span
-                className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                  laterSource === 'ai'
-                    ? 'bg-purple-100 text-purple-700'
-                    : 'bg-slate-200/80 text-slate-700'
-                }`}
-              >
-                {laterSource === 'ai' ? 'AI-written' : 'Template'}
-              </span>
+
+              <div className="flex items-center gap-3">
+                {/* "x of 3 done" ring indicator */}
+                {effectiveActionSteps.length > 0 && (
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6ee7b7]">
+                    <svg className="w-7 h-7 -rotate-90" viewBox="0 0 28 28" aria-hidden="true">
+                      <circle
+                        cx="14"
+                        cy="14"
+                        r={laterRadius}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.16)"
+                        strokeWidth="3"
+                      />
+                      <circle
+                        cx="14"
+                        cy="14"
+                        r={laterRadius}
+                        fill="none"
+                        stroke="#a3e635"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeDasharray={laterCirc}
+                        strokeDashoffset={laterOffset}
+                        className="transition-all duration-300 motion-reduce:transition-none"
+                      />
+                    </svg>
+                    <span>
+                      {doneCount} of {laterTotal} done
+                    </span>
+                  </div>
+                )}
+
+                <span
+                  className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                    laterSource === 'ai'
+                      ? 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40'
+                      : 'bg-white/10 text-[#ecfdf5] border-white/20'
+                  }`}
+                >
+                  {laterSource === 'ai' ? 'AI-written' : 'Template'}
+                </span>
+              </div>
             </div>
 
             {effectiveActionSteps.length > 0 && (
-              <div className="grid sm:grid-cols-3 gap-3">
+              <div className="space-y-2.5">
                 {effectiveActionSteps.map((step, idx) => {
+                  const isExpanded = expandedStepIdx === idx;
+                  const isStepDone = Boolean(doneSteps[idx]);
                   const timeChip =
                     step.time === 'now'
-                      ? { label: 'Now', color: 'bg-amber-50 text-amber-700 border-amber-200/70' }
+                      ? { label: 'Now', color: 'bg-amber-400/15 text-amber-200 border-amber-300/35' }
                       : step.time === 'today'
-                      ? { label: 'Today', color: 'bg-teal-50 text-teal-700 border-teal-200/70' }
+                      ? { label: 'Today', color: 'bg-[#6ee7b7]/15 text-[#6ee7b7] border-[#6ee7b7]/35' }
                       : {
                           label: 'This week',
-                          color: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+                          color: 'bg-sky-400/15 text-sky-200 border-sky-300/35',
                         };
 
                   return (
                     <div
                       key={idx}
                       data-testid="later-step-card"
-                      className="bg-slate-50/70 border border-slate-200/70 rounded-2xl p-3.5 flex flex-col justify-between space-y-2"
+                      className={`rounded-[22px] border transition-colors ${
+                        isStepDone
+                          ? 'bg-[#a3e635]/10 border-[#a3e635]/40'
+                          : 'bg-[#071f19]/50 border-white/12'
+                      }`}
                     >
-                      <div className="space-y-1">
-                        <span
-                          className={`inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${timeChip.color}`}
+                      <div className="flex items-center gap-3 p-3.5 sm:p-4">
+                        <button
+                          type="button"
+                          aria-label={`Mark "${step.step}" done`}
+                          aria-pressed={isStepDone}
+                          onClick={() =>
+                            setDoneSteps((prev) =>
+                              prev.map((val, i) => (i === idx ? !val : val))
+                            )
+                          }
+                          className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 text-xs font-extrabold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] ${
+                            isStepDone
+                              ? 'bg-[#a3e635] border-[#a3e635] text-[#0b2a22]'
+                              : 'border-white/35 text-transparent hover:border-[#6ee7b7]'
+                          }`}
                         >
-                          {timeChip.label}
-                        </span>
-                        <h4 className="font-bold text-xs sm:text-sm text-slate-900 leading-snug">
-                          {step.step}
-                        </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">{step.detail}</p>
+                          ✓
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() =>
+                            setExpandedStepIdx((prev) => (prev === idx ? null : idx))
+                          }
+                          className="flex-1 flex items-center justify-between gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] rounded-lg px-1 py-0.5"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${timeChip.color}`}
+                            >
+                              {timeChip.label}
+                            </span>
+                            <h4
+                              className={`font-bold text-xs sm:text-sm leading-snug ${
+                                isStepDone ? 'line-through text-[#a7c4b8]' : 'text-[#ecfdf5]'
+                              }`}
+                            >
+                              {step.step}
+                            </h4>
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            className={`text-xs text-[#a7c4b8] transition-transform duration-200 motion-reduce:transition-none ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                          >
+                            ▾
+                          </span>
+                        </button>
                       </div>
+
+                      {isExpanded && (
+                        <div className="px-4 pb-4 pl-13 text-xs sm:text-sm text-[#d5ede3] leading-relaxed">
+                          {step.detail}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
             )}
 
-            <p className="text-[11px] text-slate-500 text-center pt-1 border-t border-slate-100">
+            <p className="text-[11px] text-[#a7c4b8] text-center pt-2 border-t border-white/10">
               These are everyday coping ideas, not medical, legal or professional advice.
             </p>
           </div>
@@ -692,49 +847,46 @@ export function RecommendationsView({
           {effectiveNextStep && (
             <section
               aria-label="One small step for today"
-              className="bg-teal-50/60 border border-teal-200/70 rounded-2xl p-5 shadow-sm space-y-2"
+              className="forest-glass p-5 border border-[#6ee7b7]/30 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-teal-900 text-sm font-semibold">
+                <div className="flex items-center gap-2 text-[#6ee7b7] text-sm font-bold">
                   <span aria-hidden="true">✨</span>
                   <span>One small step for today</span>
                 </div>
                 <span
-                  className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                  className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                     laterSource === 'ai'
-                      ? 'bg-purple-100 text-purple-700'
-                      : 'bg-teal-100 text-teal-800'
+                      ? 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40'
+                      : 'bg-white/10 text-[#ecfdf5] border-white/20'
                   }`}
                 >
                   {laterSource === 'ai' ? 'AI' : 'Rules'}
                 </span>
               </div>
-              <p className="text-sm leading-relaxed text-slate-700">{effectiveNextStep}</p>
+              <p className="text-sm leading-relaxed text-[#ecfdf5]">{effectiveNextStep}</p>
             </section>
           )}
         </section>
       )}
 
       {/* 6. Follow-up Chat Panel: Want to adjust these? */}
-      <section
-        aria-label="Adjust recommendations chat"
-        className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4"
-      >
+      <section aria-label="Adjust recommendations chat" className="forest-glass p-5 sm:p-6 shadow-lg space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="space-y-0.5">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span>💬</span>
+            <h3 className="text-base sm:text-lg font-extrabold text-[#ecfdf5] flex items-center gap-2">
+              <span aria-hidden="true">💬</span>
               <span>Want to adjust these?</span>
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#a7c4b8]">
               Refine Right now and Next activities with quick requests or short notes.
             </p>
           </div>
           <span
-            className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+            className={`text-xs font-semibold px-3 py-1 rounded-full border shrink-0 ${
               chatMessages.length >= 6
-                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                : 'bg-slate-100 text-slate-600 border-slate-200'
+                ? 'bg-amber-400/15 text-amber-200 border-amber-300/40'
+                : 'bg-white/10 text-[#ecfdf5] border-white/20'
             }`}
           >
             {chatMessages.length}/6 messages
@@ -749,7 +901,7 @@ export function RecommendationsView({
               type="button"
               disabled={isChatLoading || chatMessages.length >= 6}
               onClick={() => handleSendMessage(chip)}
-              className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200 border border-slate-200/80 text-slate-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-40 disabled:pointer-events-none"
+              className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-[#6ee7b7]/20 hover:text-[#6ee7b7] hover:border-[#6ee7b7]/40 border border-white/15 text-[#ecfdf5] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] disabled:opacity-40 disabled:pointer-events-none"
             >
               {chip}
             </button>
@@ -760,7 +912,7 @@ export function RecommendationsView({
         {chatMessages.length > 0 && (
           <div
             aria-live="polite"
-            className="space-y-3 pt-2 border-t border-slate-100 max-h-72 overflow-y-auto"
+            className="space-y-3 pt-3 border-t border-white/10 max-h-72 overflow-y-auto"
           >
             {chatMessages.map((msg, idx) => (
               <div
@@ -768,22 +920,22 @@ export function RecommendationsView({
                 className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[88%] rounded-2xl p-3 text-sm leading-relaxed ${
+                  className={`max-w-[88%] rounded-2xl p-3.5 text-sm leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-teal-600 text-white rounded-br-xs'
-                      : 'bg-slate-100 text-slate-800 rounded-bl-xs border border-slate-200/60'
+                      ? 'bg-[#6ee7b7] text-[#0b2a22] font-medium rounded-br-xs'
+                      : 'bg-[#071f19]/70 text-[#ecfdf5] rounded-bl-xs border border-white/15'
                   }`}
                 >
                   {msg.role === 'assistant' && (
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-[10px] font-bold text-teal-800 uppercase tracking-wider">
+                      <span className="text-[10px] font-bold text-[#6ee7b7] uppercase tracking-wider">
                         Mindora Coach
                       </span>
                       <span
-                        className={`text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                           msg.personalised_by === 'ai'
-                            ? 'bg-purple-100 text-purple-700'
-                            : 'bg-slate-200 text-slate-700'
+                            ? 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40'
+                            : 'bg-white/10 text-[#ecfdf5] border-white/20'
                         }`}
                       >
                         {msg.personalised_by === 'ai' ? 'AI' : 'Rules'}
@@ -798,20 +950,20 @@ export function RecommendationsView({
         )}
 
         {isChatLoading && (
-          <div aria-live="polite" className="flex items-center gap-2 text-xs text-slate-500 italic py-1">
-            <span className="animate-spin motion-reduce:animate-none text-teal-600">🌀</span>
+          <div aria-live="polite" className="flex items-center gap-2 text-xs text-[#6ee7b7] italic py-1">
+            <span className="animate-spin motion-reduce:animate-none">🌀</span>
             <span>Adjusting your suggestions...</span>
           </div>
         )}
 
         {chatError && (
-          <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+          <div className="p-3 rounded-xl bg-rose-500/20 border border-rose-300/40 text-rose-100 text-xs">
             {chatError}
           </div>
         )}
 
         {chatMessages.length >= 6 ? (
-          <p className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 text-center">
+          <p className="text-xs text-amber-200 bg-amber-400/15 p-3 rounded-2xl border border-amber-300/35 text-center">
             You have reached the 6-message adjustment limit. Please choose an activity above to begin your practice.
           </p>
         ) : (
@@ -838,14 +990,14 @@ export function RecommendationsView({
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="Type a request (e.g., 'no breathing', 'short', 'why these?')..."
-                className="w-full pl-3.5 pr-20 py-2.5 rounded-2xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:border-teal-500 disabled:bg-slate-50 disabled:text-slate-400"
+                className="w-full pl-4 pr-24 py-3 rounded-2xl border border-white/15 bg-[#071f19]/60 text-sm text-[#ecfdf5] placeholder:text-[#a7c4b8]/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] focus-visible:border-transparent disabled:opacity-50"
               />
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                <span className="text-[10px] text-slate-400 pr-1">{inputText.length}/300</span>
+                <span className="text-[10px] text-[#a7c4b8] pr-1">{inputText.length}/300</span>
                 <button
                   type="submit"
                   disabled={!inputText.trim() || isChatLoading || chatMessages.length >= 6}
-                  className="px-3 py-1 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                  className="px-3.5 py-1.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] disabled:opacity-40 text-[#0b2a22] text-xs font-extrabold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
                   aria-label="Send message"
                 >
                   Send
@@ -855,7 +1007,7 @@ export function RecommendationsView({
           </form>
         )}
 
-        <p className="text-[11px] text-slate-500 text-center pt-1 border-t border-slate-100">
+        <p className="text-[11px] text-[#a7c4b8] text-center pt-2 border-t border-white/10">
           This chat only adjusts your suggestions. It isn&apos;t therapy or an emergency service.
         </p>
       </section>
@@ -864,14 +1016,14 @@ export function RecommendationsView({
         <button
           type="button"
           onClick={onCancel}
-          className="text-sm text-slate-500 hover:text-slate-800 underline transition-colors"
+          className="text-sm text-[#a7c4b8] hover:text-[#ecfdf5] underline transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] rounded"
         >
           ← Back to check-in
         </button>
 
         <Link
           href="/dashboard"
-          className="text-sm font-semibold text-teal-700 hover:text-teal-900 underline transition-colors"
+          className="text-sm font-bold text-[#6ee7b7] hover:text-[#a3e635] underline transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] rounded"
         >
           View Dashboard →
         </Link>
