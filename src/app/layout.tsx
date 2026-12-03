@@ -2,6 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Nunito } from 'next/font/google';
 import { BottomTabBar } from '@/components/BottomTabBar';
+import {
+  ForestAmbienceBackground,
+  ForestAmbienceToggle,
+} from '@/components/ForestAmbienceBackground';
 import './globals.css';
 
 const nunito = Nunito({
@@ -24,14 +28,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${nunito.variable} h-full`}>
       <body className="min-h-full flex flex-col text-[#ecfdf5] antialiased selection:bg-[#a3e635]/30 selection:text-[#ecfdf5] relative overflow-x-hidden">
-        {/* Subtle Ambient Canopy Glow (decorative, CSS only) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-        >
-          <div className="absolute -top-28 -left-24 w-80 h-80 rounded-full bg-[#6ee7b7]/10 blur-3xl" />
-          <div className="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-[#a3e635]/10 blur-3xl" />
-        </div>
+        {/* Interactive Forest Glass Background Layer */}
+        <ForestAmbienceBackground />
 
         {/* Navigation Header */}
         <header className="sticky top-0 z-40 bg-[#0b2a22]/75 backdrop-blur-xl border-b border-white/15">
@@ -62,7 +60,10 @@ export default function RootLayout({
               </span>
             </Link>
 
-            <nav aria-label="Primary navigation" className="hidden sm:flex items-center gap-2">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <ForestAmbienceToggle />
+
+              <nav aria-label="Primary navigation" className="hidden sm:flex items-center gap-2">
               <Link
                 href="/"
                 className="px-3.5 py-1.5 text-sm font-semibold text-[#a7c4b8] hover:text-[#ecfdf5] hover:bg-white/10 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
@@ -82,6 +83,7 @@ export default function RootLayout({
                 Dashboard
               </Link>
             </nav>
+            </div>
           </div>
         </header>
 

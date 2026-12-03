@@ -397,11 +397,46 @@ function BreathingPlayer({
   const ringCircumference = 2 * Math.PI * ringRadius;
   const phaseProgress = Math.max(0, Math.min(1, stepSecondsLeft / currentStep.duration));
   const ringDashOffset = ringCircumference * (1 - phaseProgress);
+  const leavesOpen = currentStep.scaleClass !== 'scale-90';
 
   return (
     <div className="w-full flex flex-col items-center justify-center space-y-8 my-auto">
       {/* Layered-Leaf Breathing Visual + SVG Countdown Ring */}
       <div className="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
+        {/* Background leaf bloom layers behind the breathing orb that open on inhale & close on exhale */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+        >
+          {[
+            { angle: -52, color: 'rgba(110, 231, 183, 0.24)', stroke: 'rgba(110, 231, 183, 0.45)', dist: 54 },
+            { angle: 52, color: 'rgba(110, 231, 183, 0.24)', stroke: 'rgba(110, 231, 183, 0.45)', dist: 54 },
+            { angle: -24, color: 'rgba(163, 230, 53, 0.2)', stroke: 'rgba(163, 230, 53, 0.45)', dist: 46 },
+            { angle: 24, color: 'rgba(163, 230, 53, 0.2)', stroke: 'rgba(163, 230, 53, 0.45)', dist: 46 },
+          ].map((leaf, i) => (
+            <svg
+              key={i}
+              viewBox="0 0 80 140"
+              className="absolute w-24 h-40 transition-transform ease-in-out motion-reduce:transition-none"
+              style={{
+                transitionDuration: `${currentStep.duration}s`,
+                transform: leavesOpen
+                  ? `rotate(${leaf.angle}deg) translateY(-${leaf.dist}px) scale(1.12)`
+                  : `rotate(${leaf.angle * 0.25}deg) translateY(-12px) scale(0.76)`,
+              }}
+              fill="none"
+            >
+              <path
+                d="M40 8C58 34 66 64 66 94C66 116 54 130 40 134C26 130 14 116 14 94C14 64 22 34 40 8Z"
+                fill={leaf.color}
+                stroke={leaf.stroke}
+                strokeWidth="1.5"
+              />
+              <path d="M40 24V124" stroke={leaf.stroke} strokeWidth="1" strokeDasharray="3 4" />
+            </svg>
+          ))}
+        </div>
+
         {/* Ambient forest glow */}
         <div
           aria-hidden="true"
