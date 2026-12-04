@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DashboardData, Mood, Rating } from '@/types';
+import { RemindersBanner } from '@/components/RemindersBanner';
+import { HumanSupportCard } from '@/components/HumanSupportCard';
 
 const MOOD_COLORS: Record<
   Mood,
@@ -101,6 +103,12 @@ export default function DashboardPage() {
       if (!res.ok) {
         throw new Error('Failed to delete data');
       }
+      try {
+        sessionStorage.removeItem('mindora_active_plan');
+        sessionStorage.removeItem('mindora_notified_reminder_ids');
+      } catch {
+        // ignore storage restrictions
+      }
       setShowDeleteConfirm(false);
       setSelectedStripCheckinId(null);
       setDeleteSuccessMessage(
@@ -195,7 +203,7 @@ export default function DashboardPage() {
           role="note"
           className="p-4 rounded-[22px] bg-amber-400/15 border border-amber-300/35 text-xs sm:text-sm text-amber-100"
         >
-          Demo deployment: data is shared and may be reset. Don&apos;t enter personal information.
+          Storage notice: history is isolated to your browser session cookie in local server storage and may reset on ephemeral hosts. Avoid entering sensitive personal information.
         </div>
       )}
 
@@ -501,6 +509,136 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Playbook & Contextual Helpfulness Insights (Phase 3) */}
+      <section aria-label="Coping playbook insights" className="space-y-4">
+        {data.playbookSummary && data.playbookSummary.pendingFollowups.length > 0 && (
+          <div className="forest-glass-strong p-4 border border-[#a3e635]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs space-y-0.5">
+              <div className="font-bold text-[#a3e635]">
+                Optional follow-up ready ({data.playbookSummary.pendingFollowups.length})
+              </div>
+              <p className="text-[#d5ede3]">
+                You opted in to check how relief held after {data.playbookSummary.pendingFollowups[0].activity_title || 'your practice'}.
+              </p>
+            </div>
+            <Link
+              href="/playbook"
+              className="shrink-0 px-4 py-1.5 rounded-full bg-[#a3e635] text-[#0b2a22] text-xs font-extrabold hover:bg-[#bef264]"
+            >
+              Respond in Playbook →
+            </Link>
+          </div>
+        )}
+
+        <div className="forest-glass p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#ecfdf5]">
+                Coping Playbook &amp; Self-Reported Outcomes
+              </h2>
+              <p className="text-xs text-[#a7c4b8]">
+                Recorded helpfulness counts, context patterns, and saved favorites (not clinical efficacy).
+              </p>
+            </div>
+            <Link
+              href="/playbook"
+              className="px-4 py-1.5 rounded-full bg-[#6ee7b7]/20 hover:bg-[#6ee7b7]/35 border border-[#6ee7b7]/40 text-xs font-bold text-[#ecfdf5]"
+            >
+              Open Playbook →
+            </Link>
+          </div>
+
+          {!data.playbookSummary || data.playbookSummary.totalObservations === 0 ? (
+            <div className="rounded-2xl bg-[#071f19]/45 border border-white/10 p-4 text-xs text-[#a7c4b8]">
+              No self-reported feedback observations recorded yet. Rate exercises optionally after finishing to build your personal coping playbook.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Observation counts */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                <div className="rounded-2xl bg-[#071f19]/50 border border-white/10 p-3">
+                  <div className="text-lg font-black text-[#a3e635]">
+                    {data.playbookSummary.ratingCounts.yes}
+                  </div>
+                  <div className="text-[11px] text-[#a7c4b8]">Helpful (Yes)</div>
+                </div>
+                <div className="rounded-2xl bg-[#071f19]/50 border border-white/10 p-3">
+                  <div className="text-lg font-black text-amber-200">
+                    {data.playbookSummary.ratingCounts.a_little}
+                  </div>
+                  <div className="text-[11px] text-[#a7c4b8]">A little</div>
+                </div>
+                <div className="rounded-2xl bg-[#071f19]/50 border border-white/10 p-3">
+                  <div className="text-lg font-black text-[#ecfdf5]">
+                    {data.playbookSummary.ratingCounts.no}
+                  </div>
+                  <div className="text-[11px] text-[#a7c4b8]">Not helpful</div>
+                </div>
+                <div className="rounded-2xl bg-[#071f19]/50 border border-rose-300/20 p-3">
+                  <div className="text-lg font-black text-rose-200">
+                    {data.playbookSummary.ratingCounts.uncomfortable}
+                  </div>
+                  <div className="text-[11px] text-[#a7c4b8]">Uncomfortable</div>
+                </div>
+              </div>
+
+              {/* Context-specific patterns & Saved favorites */}
+              <div className="grid md:grid-cols-2 gap-4 text-xs">
+                <div className="space-y-2">
+                  <h3 className="font-bold text-[#6ee7b7]">Observed context patterns</h3>
+                  {data.playbookSummary.observedPatterns.length === 0 ? (
+                    <p className="text-[#a7c4b8]">Not enough positive context observations yet.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {data.playbookSummary.observedPatterns.slice(0, 4).map((pat, i) => (
+                        <li key={i} className="rounded-xl bg-[#071f19]/45 border border-white/10 p-2.5 text-[#ecfdf5]">
+                          {pat.pattern_text}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="font-bold text-[#6ee7b7]">
+                    Saved strategies ({data.playbookSummary.preferences.saved_activity_ids.length}) &amp; Negative flags
+                  </h3>
+                  {data.playbookSummary.distressMeasurements.length > 0 ? (
+                    <ul className="space-y-1.5">
+                      {data.playbookSummary.distressMeasurements.slice(0, 3).map((m) => (
+                        <li key={m.session_id} className="rounded-xl bg-[#071f19]/45 border border-white/10 p-2.5 text-[#ecfdf5]">
+                          {m.activity_title}: Distress {m.before}/10 → {m.after}/10
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[#a7c4b8]">
+                      Optional before/after distress scores appear here only when entered. Completion alone is never counted as distress reduction.
+                    </p>
+                  )}
+
+                  {data.playbookSummary.negativeExperiences.length > 0 && (
+                    <div className="pt-1 space-y-1">
+                      {data.playbookSummary.negativeExperiences.slice(0, 2).map((neg) => (
+                        <div key={neg.activity_id} className="rounded-xl bg-rose-500/10 border border-rose-300/25 p-2 text-rose-100">
+                          {neg.pattern_text}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Proactive In-App Reminders & Follow-Ups */}
+      <RemindersBanner />
+
+      {/* Accessible Human Support Resources */}
+      <HumanSupportCard />
 
       {/* Privacy & Delete Data Section */}
       <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

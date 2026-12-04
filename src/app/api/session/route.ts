@@ -2,8 +2,9 @@ export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createSession, getDb } from '@/lib/db';
+import { createSession, getSessionById } from '@/lib/db';
 import { getActivityById } from '@/lib/catalog';
+import { resolveSessionUser, withSessionCookie } from '@/lib/auth/session';
 
 const sessionSchema = z.object({
   checkinId: z.string().optional().nullable(),
@@ -11,75 +12,78 @@ const sessionSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const userSession = resolveSessionUser(request);
+
   try {
     const body = await request.json();
     const result = sessionSchema.safeParse(body);
 
     if (!result.success) {
-      return NextResponse.json(
-        { error: 'Invalid session data', issues: result.error.issues },
-        { status: 400 }
+      return withSessionCookie(
+        NextResponse.json(
+          { error: 'Invalid session data', issues: result.error.issues },
+          { status: 400 }
+        ),
+        userSession
       );
     }
 
     const { checkinId, activityId } = result.data;
-    const session = createSession({ checkinId, activityId });
+    if (!getActivityById(activityId)) {
+      return withSessionCookie(
+        NextResponse.json({ error: 'Invalid activityId' }, { status: 400 }),
+        userSession
+      );
+    }
 
-    return NextResponse.json({ session });
+    const session = createSession({ userId: userSession.userId, checkinId, activityId });
+
+    return withSessionCookie(NextResponse.json({ session }), userSession);
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal Server Error' },
-      { status: 500 }
-    );
+    const msg = error instanceof Error ? error.message : 'Internal Server Error';
+    const status = msg.includes('not found') ? 404 : 500;
+    return withSessionCookie(NextResponse.json({ error: msg }, { status }), userSession);
   }
 }
 
 export async function GET(request: Request) {
+  const userSession = resolveSessionUser(request);
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
     if (!id) {
-      return NextResponse.json({ error: 'Session ID is required' }, { status: 400 });
+      return withSessionCookie(
+        NextResponse.json({ error: 'Session ID is required' }, { status: 400 }),
+        userSession
+      );
     }
 
-    const db = getDb();
-    const sessionRow = db
-      .prepare(`SELECT * FROM sessions WHERE id = ?`)
-      .get(id) as
-      | {
-          id: string;
-          user_id: string;
-          checkin_id: string | null;
-          activity_id: string;
-          started_at: string;
-          completed_at: string | null;
-          completed: number;
-        }
-      | undefined;
-
-    if (!sessionRow) {
-      return NextResponse.json({ error: 'Session not found' }, { status: 404 });
+    const session = getSessionById(id, userSession.userId);
+    if (!session) {
+      return withSessionCookie(
+        NextResponse.json({ error: 'Session not found' }, { status: 404 }),
+        userSession
+      );
     }
 
-    const activity = getActivityById(sessionRow.activity_id);
+    const activity = getActivityById(session.activity_id);
 
-    return NextResponse.json({
-      session: {
-        id: sessionRow.id,
-        user_id: sessionRow.user_id,
-        checkin_id: sessionRow.checkin_id,
-        activity_id: sessionRow.activity_id,
-        started_at: sessionRow.started_at,
-        completed_at: sessionRow.completed_at,
-        completed: Boolean(sessionRow.completed),
-      },
-      activity,
-    });
+    return withSessionCookie(
+      NextResponse.json({
+        session,
+        activity,
+      }),
+      userSession
+    );
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal Server Error' },
-      { status: 500 }
+    return withSessionCookie(
+      NextResponse.json(
+        { error: error instanceof Error ? error.message : 'Internal Server Error' },
+        { status: 500 }
+      ),
+      userSession
     );
   }
 }

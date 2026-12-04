@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   Activity,
+  ActivityEnvironment,
   ActivityType,
   LatestActivityFeedback,
   Mood,
@@ -9,6 +10,7 @@ import {
   PlanNextItem,
   PlanNowItem,
   Rating,
+  ScenarioConcern,
   Situation,
   SituationActionStep,
   Theme,
@@ -30,6 +32,8 @@ import {
   highConfidenceToTheme,
   matchHighConfidenceSituation,
 } from './fallbackTemplates';
+import { scenarioConcernAiSchema } from './schema';
+import { scoreAndRankConcerns } from './priority';
 
 export type MoodGoal = 'calm' | 'lift';
 
@@ -38,6 +42,11 @@ export interface PoolConstraints {
   excludeTypes?: ActivityType[];
   includeTypes?: ActivityType[];
   excludeActivityIds?: string[];
+  hardExcludeActivityIds?: string[];
+  environment?: ActivityEnvironment;
+  isNighttime?: boolean;
+  discreetOnly?: boolean;
+  lowEffortOnly?: boolean;
 }
 
 export interface PoolsResult {
@@ -176,6 +185,12 @@ function passesConstraints(
   constraints: PoolConstraints
 ): boolean {
   if (
+    constraints.hardExcludeActivityIds &&
+    constraints.hardExcludeActivityIds.includes(activity.id)
+  ) {
+    return false;
+  }
+  if (
     constraints.excludeActivityIds &&
     constraints.excludeActivityIds.includes(activity.id)
   ) {
@@ -200,6 +215,38 @@ function passesConstraints(
   ) {
     return false;
   }
+  if (constraints.lowEffortOnly && activity.effort_level === 'high') {
+    return false;
+  }
+  if (constraints.discreetOnly) {
+    const discreetOk =
+      activity.customization_params?.supports_discreet === true ||
+      activity.environment?.includes('quiet_discreet');
+    if (!discreetOk) return false;
+  }
+  if (
+    constraints.environment &&
+    constraints.environment !== 'any' &&
+    activity.environment &&
+    activity.environment.length > 0
+  ) {
+    if (
+      !activity.environment.includes(constraints.environment) &&
+      !activity.environment.includes('any')
+    ) {
+      return false;
+    }
+  }
+  if (constraints.isNighttime) {
+    const tags = activity.tags || [];
+    if (
+      activity.id === '25-minute-focus-sprint' ||
+      tags.includes('focus_sprint') ||
+      (activity.effort_level === 'high' && activity.type === 'break')
+    ) {
+      return false;
+    }
+  }
   return true;
 }
 
@@ -212,38 +259,46 @@ function filterWithRelaxation(
     return { filtered: candidates, relaxed: false };
   }
 
-  const hasActiveConstraints = Boolean(
+  const mandatoryConstraints: PoolConstraints = {
+    maxMinutes: constraints.maxMinutes,
+    excludeTypes: constraints.excludeTypes,
+    includeTypes: constraints.includeTypes,
+    hardExcludeActivityIds: constraints.hardExcludeActivityIds,
+    environment: constraints.environment,
+    isNighttime: constraints.isNighttime,
+    discreetOnly: constraints.discreetOnly,
+    lowEffortOnly: constraints.lowEffortOnly,
+  };
+
+  const hasMandatory = Boolean(
     typeof constraints.maxMinutes === 'number' ||
       (constraints.excludeTypes && constraints.excludeTypes.length > 0) ||
       (constraints.includeTypes && constraints.includeTypes.length > 0) ||
-      (constraints.excludeActivityIds && constraints.excludeActivityIds.length > 0)
+      (constraints.hardExcludeActivityIds && constraints.hardExcludeActivityIds.length > 0) ||
+      (constraints.environment && constraints.environment !== 'any') ||
+      constraints.isNighttime ||
+      constraints.discreetOnly ||
+      constraints.lowEffortOnly
   );
+  const hasSwapIds = Boolean(constraints.excludeActivityIds && constraints.excludeActivityIds.length > 0);
 
-  if (!hasActiveConstraints) {
+  if (!hasMandatory && !hasSwapIds) {
     return { filtered: candidates, relaxed: false };
   }
 
-  let filtered = candidates.filter((s) => passesConstraints(s.activity, constraints));
-  if (filtered.length >= minCount) {
-    return { filtered, relaxed: false };
+  // Strictly enforce mandatory filters (exclusions, inclusions, maxMinutes) - NEVER relax these
+  const strictMatches = candidates.filter((s) => passesConstraints(s.activity, constraints));
+  if (strictMatches.length >= minCount || !hasSwapIds) {
+    return { filtered: strictMatches, relaxed: false };
   }
 
-  // Step 1: relax excludeActivityIds (swap)
-  const step1: PoolConstraints = { ...constraints, excludeActivityIds: undefined };
-  filtered = candidates.filter((s) => passesConstraints(s.activity, step1));
-  if (filtered.length >= minCount) {
-    return { filtered, relaxed: true };
+  // Relax ONLY soft swap exclusions (excludeActivityIds) if mandatory filters left options
+  const mandatoryMatches = candidates.filter((s) => passesConstraints(s.activity, mandatoryConstraints));
+  if (mandatoryMatches.length > strictMatches.length) {
+    return { filtered: mandatoryMatches, relaxed: true };
   }
 
-  // Step 2: also relax maxMinutes
-  const step2: PoolConstraints = { ...step1, maxMinutes: undefined };
-  filtered = candidates.filter((s) => passesConstraints(s.activity, step2));
-  if (filtered.length >= minCount) {
-    return { filtered, relaxed: true };
-  }
-
-  // Step 3: relax type constraints
-  return { filtered: candidates, relaxed: true };
+  return { filtered: strictMatches, relaxed: false };
 }
 
 /**
@@ -739,12 +794,12 @@ function canAddWithDiversity(
 function pickDeterministicNextItems(
   mood: Mood,
   matchedRuleTheme: Theme | undefined,
-  nowAct: Activity,
+  nowAct: Activity | undefined,
   pools: PoolsResult,
   disallowWorkStudy: boolean = false
 ): PlanNextItem[] {
   const nextPool = pools.next_pool;
-  const chosen: Activity[] = [nowAct];
+  const chosen: Activity[] = nowAct ? [nowAct] : [];
   const nextActivities: Activity[] = [];
   const isAllowed = (a: Activity) => !disallowWorkStudy || !isWorkOrStudyActivity(a);
 
@@ -776,14 +831,7 @@ function pickDeterministicNextItems(
           isAllowed(a) &&
           canAddWithDiversity(a, chosen, mood)
       ) ||
-      nextPool.find((a) => !chosen.some((c) => c.id === a.id) && isAllowed(a)) ||
-      getAllActivities().find(
-        (a) =>
-          !chosen.some((c) => c.id === a.id) &&
-          isAllowed(a) &&
-          (a.mood_fit?.[mood] ?? 0) >= 1 &&
-          canAddWithDiversity(a, chosen, mood)
-      );
+      nextPool.find((a) => !chosen.some((c) => c.id === a.id) && isAllowed(a));
   }
 
   if (slot0) {
@@ -791,36 +839,18 @@ function pickDeterministicNextItems(
     nextActivities.push(slot0);
   }
 
-  let slot1 =
+  const slot1 =
     nextPool.find(
       (a) =>
         !chosen.some((c) => c.id === a.id) &&
         isAllowed(a) &&
         canAddWithDiversity(a, chosen, mood)
     ) ||
-    nextPool.find((a) => !chosen.some((c) => c.id === a.id) && isAllowed(a)) ||
-    getAllActivities().find(
-      (a) =>
-        !chosen.some((c) => c.id === a.id) &&
-        isAllowed(a) &&
-        (a.mood_fit?.[mood] ?? 0) >= 1 &&
-        canAddWithDiversity(a, chosen, mood)
-    );
+    nextPool.find((a) => !chosen.some((c) => c.id === a.id) && isAllowed(a));
 
   if (slot1) {
     chosen.push(slot1);
     nextActivities.push(slot1);
-  }
-
-  if (nextActivities.length < 2) {
-    const fallbackAll = getAllActivities().filter(
-      (a) => !chosen.some((c) => c.id === a.id) && isAllowed(a)
-    );
-    for (const f of fallbackAll) {
-      if (nextActivities.length >= 2) break;
-      nextActivities.push(f);
-      chosen.push(f);
-    }
   }
 
   return nextActivities.map((act) => ({
@@ -833,6 +863,7 @@ function pickDeterministicNextItems(
 
 /**
  * Builds the complete deterministic fallback plan from pools and Honest Rules templates.
+ * Respects pool constraints strictly: may omit `now` or return < 2 `next` items rather than violating exclusions/time limits.
  */
 export function buildRulesPlan(
   mood: Mood,
@@ -875,11 +906,10 @@ export function buildRulesPlan(
       : effectiveNowPool[0];
 
   if (!nowAct) {
-    const fallbackQuick =
+    nowAct =
       getAllActivities().find(
         (a) => isQuickActivity(a) && (!disallowWorkStudy || !isWorkOrStudyActivity(a))
       ) || getAllActivities()[0];
-    nowAct = fallbackQuick;
   }
 
   const nowItem: PlanNowItem = {
@@ -943,6 +973,11 @@ const understandingSchema = z
     constraints: z.array(z.string()).optional().default([]),
     what_not_to_suggest: z.array(z.string()).optional().default([]),
     need: z.enum(NEEDS).optional(),
+    is_nighttime: z.boolean().optional(),
+    environment_hint: z
+      .enum(['any', 'quiet_discreet', 'home_private', 'work_study', 'outdoors'])
+      .optional(),
+    concerns: z.array(scenarioConcernAiSchema).max(6).optional(),
   })
   .refine((u) => Boolean(u.urgency || u.intensity), {
     message: 'Either urgency or intensity is required',
@@ -1036,6 +1071,28 @@ export function validatePlan(
       .map((c) => c.trim())
       .slice(0, 10);
 
+    const validatedConcerns: ScenarioConcern[] = (uParse.data.concerns || [])
+      .filter((c) => isTextSafeForPlan(`${c.title} ${c.description}`))
+      .map((c, idx) => ({
+        id: c.id || `ai-concern-${idx + 1}`,
+        title: c.title.trim(),
+        theme: c.theme,
+        description: (c.description || c.title).trim(),
+        status: c.status,
+        intensity: c.intensity,
+        urgency: c.urgency,
+        functional_impact: c.functional_impact,
+        persistence: c.persistence,
+        needs: c.needs,
+        constraints: c.constraints,
+        supporting_text: c.supporting_text,
+        uncertainty: c.uncertainty,
+        source: 'ai' as const,
+      }));
+    const rankedConcerns = scoreAndRankConcerns(validatedConcerns);
+    const activeAiConcerns = rankedConcerns.filter((c) => c.status === 'active');
+    const resolvedAiConcerns = rankedConcerns.filter((c) => c.status !== 'active');
+
     finalUnderstanding = {
       main_concern: uParse.data.main_concern.trim(),
       urgency: resolvedUrgency,
@@ -1044,6 +1101,10 @@ export function validatePlan(
       constraints: cleanConstraints,
       what_not_to_suggest: cleanWhatNot,
       need: uParse.data.need ?? baseRulesPlan.understanding?.need ?? 'calm',
+      ...(uParse.data.is_nighttime !== undefined ? { is_nighttime: uParse.data.is_nighttime } : {}),
+      ...(uParse.data.environment_hint ? { environment_hint: uParse.data.environment_hint } : {}),
+      ...(activeAiConcerns.length > 0 ? { concerns: activeAiConcerns } : {}),
+      ...(resolvedAiConcerns.length > 0 ? { resolved_concerns: resolvedAiConcerns } : {}),
     };
     understandingValid = true;
   }
@@ -1167,7 +1228,7 @@ export function validatePlan(
     }
   }
 
-  // 6. next items (exactly 2 items from next_pool, no duplicates, type cap <= 2, Okay diversity, guards)
+  // 6. next items (up to 2 items from next_pool, no duplicates, type cap <= 2, Okay diversity, guards)
   const chosenActivities: Activity[] = [finalNow.activity];
   const usedIds = new Set<string>([finalNow.activity.id]);
   const finalNext: PlanNextItem[] = [];
@@ -1205,35 +1266,30 @@ export function validatePlan(
       chosenActivities.push(pickedAiSlot.activity);
       finalNext.push(pickedAiSlot);
     } else {
-      // Replace ONLY this invalid/violating slot using ranker's gentlest valid choice
+      // Replace ONLY from pools.next_pool so mandatory filters are never bypassed
       const pickBestValid = (candidates: Activity[]) => {
         const filtered = candidates.filter(
           (a) => !usedIds.has(a.id) && isActivityAllowed(a)
         );
-        // Prefer gentle calming activities (shorter duration / non-work) respecting diversity
         const withDiv = filtered.filter((a) => canAddWithDiversity(a, chosenActivities, mood, 3));
         const poolToSort = withDiv.length > 0 ? withDiv : filtered;
         return poolToSort[0];
       };
 
-      const moodFittingCatalog = getAllActivities().filter(
-        (a) => (a.mood_fit?.[mood] ?? 0) >= 1
-      );
       const fallbackAct =
         pickBestValid(pools.next_pool) ||
-        pickBestValid(moodFittingCatalog) ||
-        pickBestValid(getAllActivities()) ||
-        pools.next_pool.find((a) => !usedIds.has(a.id)) ||
-        getAllActivities().find((a) => !usedIds.has(a.id))!;
+        pools.next_pool.find((a) => !usedIds.has(a.id) && isActivityAllowed(a));
 
-      usedIds.add(fallbackAct.id);
-      chosenActivities.push(fallbackAct);
-      finalNext.push({
-        activity: fallbackAct,
-        reason: buildRulesReason(fallbackAct, mood, pools.scoredMap, matchedRuleTheme),
-        by: 'rules',
-        personalised_by: 'rules',
-      });
+      if (fallbackAct) {
+        usedIds.add(fallbackAct.id);
+        chosenActivities.push(fallbackAct);
+        finalNext.push({
+          activity: fallbackAct,
+          reason: buildRulesReason(fallbackAct, mood, pools.scoredMap, matchedRuleTheme),
+          by: 'rules',
+          personalised_by: 'rules',
+        });
+      }
     }
   }
 
@@ -1364,7 +1420,7 @@ export function validatePlan(
     acknowledgementBy === 'ai' ||
     whyOrderBy === 'ai' ||
     situationBy === 'ai' ||
-    finalNow.by === 'ai' ||
+    finalNow?.by === 'ai' ||
     finalNext.some((n) => n.by === 'ai') ||
     laterBy === 'ai';
 

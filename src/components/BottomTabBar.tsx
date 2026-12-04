@@ -11,8 +11,9 @@ export function BottomTabBar() {
   const pathname = usePathname();
 
   const isDashboard = pathname?.startsWith('/dashboard');
+  const isPlaybook = pathname?.startsWith('/playbook');
   const isActivity = pathname?.startsWith('/activity');
-  const isHome = !isDashboard && !isActivity;
+  const isHome = !isDashboard && !isPlaybook && !isActivity;
 
   const tabs = [
     {
@@ -36,6 +37,16 @@ export function BottomTabBar() {
       ),
     },
     {
+      label: 'Playbook',
+      href: '/playbook',
+      active: isPlaybook,
+      icon: (
+        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V6.5A2.5 2.5 0 0 1 6.5 4H20v17H6.5a2.5 2.5 0 0 1-2.5-1.5Z" />
+        </svg>
+      ),
+    },
+    {
       label: 'Dashboard',
       href: '/dashboard',
       active: isDashboard,
@@ -52,7 +63,7 @@ export function BottomTabBar() {
       aria-label="Mobile navigation"
       className="sm:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-3 pt-1.5 pointer-events-none"
     >
-      <div className="max-w-md mx-auto rounded-[24px] bg-[#071f19]/90 backdrop-blur-xl border border-white/15 shadow-2xl px-2 py-1.5 grid grid-cols-3 gap-1 pointer-events-auto">
+      <div className="max-w-md mx-auto rounded-[24px] bg-[#071f19]/90 backdrop-blur-xl border border-white/15 shadow-2xl px-2 py-1.5 grid grid-cols-4 gap-1 pointer-events-auto">
         {tabs.map((tab) => (
           <Link
             key={tab.label}

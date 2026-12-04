@@ -5,8 +5,14 @@ import { getCheckinById, getLatestFeedbackPerActivity, getRecentSessions } from 
 import { detectThemes } from '@/lib/recommender/themes';
 import { getAllActivities } from '@/lib/catalog';
 import { rankActivities } from '@/lib/recommender/rules';
+import { recommend } from '@/lib/recommender';
+import {
+  manualConcernInputSchema,
+  priorityOverrideValueSchema,
+} from '@/lib/recommender/schema';
 import { handleChatRefinement } from '@/lib/chat/ai';
-import { Activity } from '@/types';
+import { resolveSessionUser, withSessionCookie } from '@/lib/auth/session';
+import { ACTIVITY_TYPES, Activity } from '@/types';
 
 export const runtime = 'nodejs';
 
@@ -28,50 +34,114 @@ const chatRequestSchema = z.object({
     .optional()
     .default([]),
   current_activity_ids: z.array(z.string()).optional(),
+  replan_concerns: z.boolean().optional(),
+  priority_overrides: z.record(z.string(), priorityOverrideValueSchema).optional(),
+  manual_concerns: z.array(manualConcernInputSchema).max(6).optional(),
+  constraints: z
+    .object({
+      maxMinutes: z.number().min(1).max(60).optional(),
+      excludeTypes: z.array(z.enum(ACTIVITY_TYPES)).optional(),
+      environment: z
+        .enum(['any', 'quiet_discreet', 'home_private', 'work_study', 'outdoors'])
+        .optional(),
+      isNighttime: z.boolean().optional(),
+      discreetOnly: z.boolean().optional(),
+      lowEffortOnly: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export async function POST(req: NextRequest) {
+  const userSession = resolveSessionUser(req);
+
   try {
     const rawBody = await req.json().catch(() => null);
     if (!rawBody) {
-      return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+      return withSessionCookie(
+        NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 }),
+        userSession
+      );
     }
 
     const parseResult = chatRequestSchema.safeParse(rawBody);
     if (!parseResult.success) {
-      return NextResponse.json(
-        { error: 'Invalid request', details: parseResult.error.flatten() },
-        { status: 400 }
+      return withSessionCookie(
+        NextResponse.json(
+          { error: 'Invalid request', details: parseResult.error.flatten() },
+          { status: 400 }
+        ),
+        userSession
       );
     }
 
-    const { checkinId, message, history, current_activity_ids } = parseResult.data;
+    const {
+      checkinId,
+      message,
+      history,
+      current_activity_ids,
+      replan_concerns,
+      priority_overrides,
+      manual_concerns,
+      constraints,
+    } = parseResult.data;
 
     // 1. Safety check FIRST: If crisis detected, return safety: true, make NO Gemini call, store nothing
     const safetyCheck = checkSafety(message);
     if (safetyCheck.triggered) {
-      return NextResponse.json({
-        safety: true,
-        reply: '',
-        recommendations: [],
-        personalised_by: 'rules',
-      });
+      return withSessionCookie(
+        NextResponse.json({
+          safety: true,
+          reply: '',
+          recommendations: [],
+          personalised_by: 'rules',
+        }),
+        userSession
+      );
     }
 
-    // 2. Load check-in's mood, note and detected themes (never accept from client)
-    const checkin = getCheckinById(checkinId);
+    // 2. Load check-in scoped strictly to authenticated session user (prevents cross-user access)
+    const checkin = getCheckinById(checkinId, userSession.userId);
     if (!checkin) {
-      return NextResponse.json({ error: 'Check-in not found' }, { status: 404 });
+      return withSessionCookie(
+        NextResponse.json({ error: 'Check-in not found' }, { status: 404 }),
+        userSession
+      );
     }
 
     const { mood, note } = checkin;
     const detectedThemes = detectThemes(note || '');
 
-    // 3. Load user context
+    // Dedicated deterministic priority override / concern replan path (no chat turn consumed)
+    if (replan_concerns) {
+      const replanResult = await recommend(
+        mood,
+        note,
+        checkin.user_id,
+        constraints,
+        undefined,
+        {
+          manualConcerns: manual_concerns,
+          priorityOverrides: priority_overrides,
+        }
+      );
+      return withSessionCookie(
+        NextResponse.json({
+          safety: false,
+          reply: 'Updated your concern priority order and adjusted your plan.',
+          plan: replanResult.plan,
+          recommendations: replanResult.recommendations,
+          constraints_relaxed: replanResult.constraints_relaxed ?? false,
+          personalised_by: replanResult.plan?.now?.by || 'rules',
+        }),
+        userSession
+      );
+    }
+
+    // 3. Load user context scoped to authenticated session user
     const feedback = getLatestFeedbackPerActivity(checkin.user_id, mood);
     const sessions = getRecentSessions(checkin.user_id, 20);
 
-    // 4. Resolve current 3 activities
+    // 4. Resolve current activities
     const allActivities = getAllActivities();
     let currentActivities: Activity[] = [];
 
@@ -103,27 +173,36 @@ export async function POST(req: NextRequest) {
     });
 
     if (result.safety) {
-      return NextResponse.json({
-        safety: true,
-        reply: '',
-        recommendations: [],
-        personalised_by: 'rules',
-      });
+      return withSessionCookie(
+        NextResponse.json({
+          safety: true,
+          reply: '',
+          recommendations: [],
+          personalised_by: 'rules',
+        }),
+        userSession
+      );
     }
 
-    return NextResponse.json({
-      reply: result.reply,
-      now: result.now,
-      next: result.next,
-      constraints_relaxed: result.constraints_relaxed,
-      recommendations: result.recommendations,
-      personalised_by: result.personalised_by,
-      relaxation_note: result.relaxation_note,
-    });
-  } catch (error) {
-    return NextResponse.json(
-      { error: 'Internal server error processing chat adjustment' },
-      { status: 500 }
+    return withSessionCookie(
+      NextResponse.json({
+        reply: result.reply,
+        now: result.now,
+        next: result.next,
+        constraints_relaxed: result.constraints_relaxed,
+        recommendations: result.recommendations,
+        personalised_by: result.personalised_by,
+        relaxation_note: result.relaxation_note,
+      }),
+      userSession
+    );
+  } catch {
+    return withSessionCookie(
+      NextResponse.json(
+        { error: 'Internal server error processing chat adjustment' },
+        { status: 500 }
+      ),
+      userSession
     );
   }
 }

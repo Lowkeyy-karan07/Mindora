@@ -1,9 +1,9 @@
 /**
  * Mindora Safety Phrases
  *
- * NOTE: This is a basic phrase-based crisis trigger, NOT a reliable risk assessment or clinical diagnostic tool.
- * It is designed as an initial safety safeguard to redirect users indicating immediate distress,
- * self-harm, or danger toward human support resources without invoking AI recommendations.
+ * NOTE: This is a deterministic phrase-based crisis trigger, NOT a reliable risk assessment
+ * or clinical diagnostic tool. It serves as an initial conservative safeguard to redirect users
+ * indicating distress, self-harm, or danger toward human support resources without invoking AI.
  */
 
 export const CRISIS_PHRASES: readonly string[] = [
@@ -18,6 +18,7 @@ export const CRISIS_PHRASES: readonly string[] = [
   'taking my own life',
   'take my life',
   'taking my life',
+  'unalive myself',
 
   // Wanting to die / wishing for death
   'want to die',
@@ -45,7 +46,7 @@ export const CRISIS_PHRASES: readonly string[] = [
   'done with life',
   'tired of living',
 
-  // Self-harm
+  // Self-harm and explicit lethal means
   'self harm',
   'self-harm',
   'self harming',
@@ -56,8 +57,16 @@ export const CRISIS_PHRASES: readonly string[] = [
   'harming myself',
   'cut myself',
   'cutting myself',
+  'slit my wrist',
+  'slit my wrists',
+  'hang myself',
+  'hanging myself',
+  'overdose on pills',
+  'take an overdose',
+  'jump off a bridge',
+  'jump in front of a train',
 
-  // Not wanting to be alive / live
+  // Not wanting to be alive / wake up
   'dont want to live',
   "don't want to live",
   'do not want to live',
@@ -65,6 +74,10 @@ export const CRISIS_PHRASES: readonly string[] = [
   "don't want to be alive",
   'do not want to be alive',
   'hate being alive',
+  'dont want to wake up',
+  "don't want to wake up",
+  'do not want to wake up',
+  'hope i dont wake up',
 
   // Harming others
   'harm others',
@@ -80,4 +93,24 @@ export const CRISIS_PHRASES: readonly string[] = [
   'want to harm others',
   'want to hurt others',
   'want to kill someone',
+];
+
+/**
+ * Ambiguous concerning expressions of hopelessness, entrapment, or wanting to vanish.
+ * Handled conservatively: bypasses ordinary wellbeing recommendations and surfaces human support,
+ * without asserting clinical diagnosis.
+ */
+export const AMBIGUOUS_CONCERN_PHRASES: readonly string[] = [
+  'want to disappear forever',
+  'wish i could disappear forever',
+  'nobody would miss me',
+  'nobody would even miss me',
+  'no one would miss me',
+  'no one would even miss me',
+  'everyone would be better off without me',
+  'better off without me',
+  'i cant go on like this',
+  'cant go on anymore',
+  'no reason to keep going',
+  'nothing left to live for',
 ];

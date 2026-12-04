@@ -484,8 +484,9 @@ export function filterActivitiesByConstraints(
 }
 
 /**
- * Ranks activities taking into account user chat constraints.
- * If fewer than 3 activities remain, relaxes the least important constraint and returns a relaxation note.
+ * Ranks activities strictly honoring mandatory user constraints (maxMinutes, excludeTypes, includeTypes).
+ * Only soft swap exclusions (`excludeActivityIds`) may be relaxed if needed.
+ * Returns fewer recommendations (0, 1, or 2) when strict constraints yield fewer than 3 matches.
  */
 export function rankActivitiesWithConstraints(
   mood: Mood,
@@ -501,13 +502,13 @@ export function rankActivitiesWithConstraints(
   options?: RankOptions
 ): ConstraintRankResult {
   const allActs = options?.allActivities || getAllActivities();
-  let maxMinutes = options?.maxMinutes;
-  let excludeTypes = options?.excludeTypes || [];
-  let includeTypes = options?.includeTypes || [];
+  const maxMinutes = options?.maxMinutes;
+  const excludeTypes = options?.excludeTypes || [];
+  const includeTypes = options?.includeTypes || [];
   let excludeActivityIds = options?.excludeActivityIds || [];
   let relaxationNote: string | undefined = undefined;
 
-  // Step 1: Attempt with all constraints active
+  // Step 1: Apply all mandatory constraints + optional swap exclusions
   let filtered = filterActivitiesByConstraints(allActs, {
     maxMinutes,
     excludeTypes,
@@ -515,11 +516,10 @@ export function rankActivitiesWithConstraints(
     excludeActivityIds,
   });
 
-  // Check how many have mood_fit >= 1
   let moodFitting = filtered.filter((a) => (a.mood_fit?.[mood] ?? 0) >= 1);
 
-  // If fewer than 3, relax least important constraint 1: excludeActivityIds (from wants_swap)
-  if (moodFitting.length < 3 && excludeActivityIds.length > 0) {
+  // Step 2: Only relax soft swap exclusions (`excludeActivityIds`) when zero mood-fitting choices remain
+  if (moodFitting.length === 0 && excludeActivityIds.length > 0) {
     excludeActivityIds = [];
     filtered = filterActivitiesByConstraints(allActs, {
       maxMinutes,
@@ -528,50 +528,40 @@ export function rankActivitiesWithConstraints(
       excludeActivityIds: [],
     });
     moodFitting = filtered.filter((a) => (a.mood_fit?.[mood] ?? 0) >= 1);
-    relaxationNote = 'I kept some of your earlier options so you still have 3 choices.';
+    if (moodFitting.length > 0) {
+      relaxationNote = 'I kept some of your earlier options while strictly honoring your filters.';
+    }
   }
 
-  // If still fewer than 3, relax constraint 2: maxMinutes
-  if (moodFitting.length < 3 && typeof maxMinutes === 'number') {
-    maxMinutes = null;
-    filtered = filterActivitiesByConstraints(allActs, {
-      maxMinutes: null,
-      excludeTypes,
-      includeTypes,
-      excludeActivityIds,
-    });
-    moodFitting = filtered.filter((a) => (a.mood_fit?.[mood] ?? 0) >= 1);
-    relaxationNote = 'I included a few slightly longer practices so you have 3 suitable options.';
+  // Never relax maxMinutes, excludeTypes, includeTypes, or mood_fit eligibility
+  if (moodFitting.length === 0) {
+    return {
+      recommendations: [],
+      relaxationNote:
+        'No practices match all of your active filters together without overriding your exclusions or time limit.',
+      appliedConstraints: {
+        maxMinutes,
+        excludeTypes,
+        includeTypes,
+        excludeActivityIds,
+      },
+    };
   }
 
-  // If still fewer than 3, relax constraint 3: excludeTypes & includeTypes
-  if (moodFitting.length < 3 && (excludeTypes.length > 0 || includeTypes.length > 0)) {
-    excludeTypes = [];
-    includeTypes = [];
-    filtered = filterActivitiesByConstraints(allActs, {
-      maxMinutes: null,
-      excludeTypes: [],
-      includeTypes: [],
-      excludeActivityIds,
-    });
-    moodFitting = filtered.filter((a) => (a.mood_fit?.[mood] ?? 0) >= 1);
-    relaxationNote = 'I included other activity types to ensure you have 3 recommendations.';
+  const limit = Math.min(options?.limit || 3, moodFitting.length);
+  if (moodFitting.length < 3 && !relaxationNote) {
+    relaxationNote =
+      'Fewer than 3 practices match your active filters, so only strictly eligible options are shown.';
   }
 
-  // If somehow still fewer than 3, fallback to all activities
-  if (filtered.length < 3) {
-    filtered = allActs;
-    relaxationNote = 'I relaxed your filters so you have 3 recommendations to choose from.';
-  }
-
-  // Now rank the filtered activities
   const recommendations = rankActivities(mood, feedbackMap, recentSessions, {
     ...options,
+    limit,
     maxMinutes: undefined,
     excludeTypes: undefined,
     includeTypes: undefined,
     excludeActivityIds: undefined,
-    allActivities: filtered,
+    allActivities: moodFitting,
   });
 
   return {

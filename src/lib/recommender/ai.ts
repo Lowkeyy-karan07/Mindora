@@ -10,6 +10,7 @@ import {
   stripCodeFences,
   resolveModelName,
   recordAiTelemetry,
+  sanitizeForExternalAi,
 } from '../ai/gemini';
 import {
   PoolsResult,
@@ -47,13 +48,25 @@ Rules & Persona:
 - If the note is empty, keep everything gentle, grounded, and mood-based.
 
 Choosing the Ordered Plan:
-1. "understanding": Open-ended interpretation of the note:
+1. "understanding": Open-ended multi-scenario interpretation of the note:
    - "main_concern": 1 sentence summarizing what actually weighs on them.
    - "urgency": "low" | "medium" | "high" (how urgent or heavy the moment is; NOT a clinical assessment).
    - "time_context": e.g. "late night (3am), exam tomorrow", "1 hour before interview", "tonight", or "" if unspecified.
+   - "is_nighttime": boolean (true if late night, bed/insomnia context, or unable to sleep).
+   - "environment_hint": "any" | "quiet_discreet" | "home_private" | "work_study" | "outdoors".
    - "constraints": array of active situational constraints (e.g. ["needs rest now", "short on time", "no working phone"]).
    - "what_not_to_suggest": array of concrete things that would be unhelpful or counterproductive right now (e.g. at 3am before an exam: ["studying", "caffeine", "screens", "new tasks", "focus sprint"]; 1 hour before an interview: ["starting new projects", "long journaling"]; after an argument: ["immediate confrontation", "angry texting"]).
    - "need": "calm" | "focus" | "comfort" | "connection" | "energy" | "reflect" | "rest" | "clarity".
+   - "concerns": array of ALL distinct current or resolved scenarios mentioned (e.g. exam + sleep + argument + loneliness -> 4 items). For each item:
+     * "title": short 2-6 word label
+     * "theme": one of academics|work|sleep|relationships|loneliness|health_worry|money|teamwork|conflict|general|unknown (use "unknown" rather than forcing an odd topic into a category)
+     * "description": concise 1-sentence factual restatement
+     * "status": "active" | "historical" | "resolved" (distinguish ongoing concerns from resolved/past ones)
+     * "intensity", "urgency", "functional_impact", "persistence": each 0-10 ONLY if supported by the note, or null if unknown/unstated (NEVER invent missing scores)
+     * "needs": subset of ["calm","focus","comfort","connection","energy","reflect","rest","clarity"]
+     * "constraints": specific constraints for this concern
+     * "supporting_text": short exact quote or null
+     * "uncertainty": explicitly mention any missing/unclear factor details or null
    - If "urgency" is "high", pick the shortest, gentlest option in "now_pool", and ensure one action step gently mentions reaching out to someone trusted when appropriate.
 2. "now": Pick ONE quick activity_id from "now_pool" to calm or lift the user first. The first suggestion MUST respect current constraints (rest at night, safety, time left) and NEVER contradict "what_not_to_suggest". Prefer "liked" and avoid "disliked" in feedback_summary.
    - "instruction" (max 25 words): a concrete 60-second micro-action tied directly to the user's note/mood/constraints (NEVER copy the generic activity steps).
@@ -116,8 +129,9 @@ export async function getAiPlan(
 
   // 3. Build privacy-preserving payload in strict input order:
   //    raw note -> mood -> detected themes (labelled hints) -> two pools -> anonymised feedback summary
+  const sanitizedNote = hasNote ? sanitizeForExternalAi(note!.trim().slice(0, 1200)) : '';
   const payload = {
-    raw_note: hasNote ? note!.trim().slice(0, 300) : 'empty (no note provided by user)',
+    raw_note: hasNote ? sanitizedNote || 'provided (personal details omitted)' : 'empty (no note provided by user)',
     mood,
     detected_themes: {
       note: 'hints, may be wrong or empty',

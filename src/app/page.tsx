@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import {
   Mood,
   Need,
@@ -12,9 +13,11 @@ import {
 import { MoodSelector } from '@/components/MoodSelector';
 import { SafetyScreen } from '@/components/SafetyScreen';
 import { RecommendationsView } from '@/components/RecommendationsView';
+import { RemindersBanner } from '@/components/RemindersBanner';
+import { HumanSupportCard } from '@/components/HumanSupportCard';
 
 const ACTIVE_PLAN_STORAGE_KEY = 'mindora_active_plan';
-const MAX_NOTE_LENGTH = 300;
+const MAX_NOTE_LENGTH = 1200;
 
 interface StoredPlanState {
   checkinId: string;
@@ -35,10 +38,21 @@ interface StoredPlanState {
 export default function HomePage() {
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [note, setNote] = useState<string>('');
+  const [showContextOptions, setShowContextOptions] = useState<boolean>(false);
+  const [manualConcernTitle, setManualConcernTitle] = useState<string>('');
+  const [manualConcerns, setManualConcerns] = useState<
+    Array<{ title: string; priority_override: 'high' | 'medium' | 'low' }>
+  >([]);
+  const [maxMinutesOpt, setMaxMinutesOpt] = useState<number | undefined>(undefined);
+  const [discreetOnly, setDiscreetOnly] = useState<boolean>(false);
+  const [isNighttimeOpt, setIsNighttimeOpt] = useState<boolean>(false);
+  const [excludeBreathingOpt, setExcludeBreathingOpt] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMode, setStatusMode] = useState<'ai' | 'rules'>('rules');
   const [showOrbTip, setShowOrbTip] = useState<boolean>(false);
+  const [inSleepWindow, setInSleepWindow] = useState<boolean>(false);
+  const [parkedCount, setParkedCount] = useState<number>(0);
 
   // Flow states
   const [isSafetyTriggered, setIsSafetyTriggered] = useState<boolean>(false);
@@ -57,6 +71,18 @@ export default function HomePage() {
       .catch(() => {
         setStatusMode('rules');
       });
+
+    fetch('/api/night-mode')
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d?.in_sleep_window === 'boolean') {
+          setInSleepWindow(d.in_sleep_window);
+        }
+        if (typeof d?.parked_count === 'number') {
+          setParkedCount(d.parked_count);
+        }
+      })
+      .catch(() => {});
 
     // Restore active plan if returning from completing the "Right now" activity or bottom tab
     try {
@@ -98,12 +124,30 @@ export default function HomePage() {
       setLoading(true);
       setError(null);
 
+      const pendingManual = [
+        ...manualConcerns,
+        ...(manualConcernTitle.trim()
+          ? [{ title: manualConcernTitle.trim(), priority_override: 'high' as const }]
+          : []),
+      ];
+      const activeConstraints =
+        maxMinutesOpt || discreetOnly || isNighttimeOpt || excludeBreathingOpt
+          ? {
+              ...(maxMinutesOpt ? { maxMinutes: maxMinutesOpt } : {}),
+              ...(discreetOnly ? { discreetOnly: true } : {}),
+              ...(isNighttimeOpt ? { isNighttime: true } : {}),
+              ...(excludeBreathingOpt ? { excludeTypes: ['breathing' as const] } : {}),
+            }
+          : undefined;
+
       const res = await fetch('/api/checkin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mood: selectedMood,
           note: note.trim() || undefined,
+          ...(pendingManual.length > 0 ? { manual_concerns: pendingManual } : {}),
+          ...(activeConstraints ? { constraints: activeConstraints } : {}),
         }),
       });
 
@@ -227,6 +271,9 @@ export default function HomePage() {
             />
             {statusMode === 'ai' ? 'AI personalisation: on' : 'Rules mode'}
           </span>
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-white/[0.06] text-[#d5ede3] border border-white/15">
+            Discover what works for you · Prepare · Support · Learn
+          </span>
         </div>
 
         {/* Calming Breathing Orb */}
@@ -270,9 +317,12 @@ export default function HomePage() {
           How are you feeling right now?
         </h1>
         <p className="text-[#a7c4b8] text-sm sm:text-base max-w-lg mx-auto">
-          Take a single breath, notice how you feel, and let Mindora suggest 3 gentle, simple practices.
+          Help Me Now — take a single breath, notice how you feel, and let Mindora suggest 3 gentle, simple practices.
         </p>
       </div>
+
+      {/* Due & upcoming reminders (in-app persisted schedules) */}
+      <RemindersBanner />
 
       <form onSubmit={handleSubmit} autoComplete="off" className="space-y-5">
         {/* Mood Selector */}
@@ -334,9 +384,138 @@ export default function HomePage() {
             maxLength={MAX_NOTE_LENGTH}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="What feels heavy, tight, or on your mind? (e.g. deadline pressure, restless energy...)"
+            placeholder="What feels heavy, tight, or on your mind? (e.g. exam tomorrow, poor sleep, friend conflict...)"
             className="w-full px-4 py-3 rounded-2xl border border-white/15 bg-[#071f19]/60 placeholder:text-[#a7c4b8]/75 text-[#ecfdf5] text-sm focus:outline-none focus:ring-2 focus:ring-[#a3e635] focus:border-transparent transition-all resize-none"
           />
+
+          {/* Optional Multi-Concern & Constraint Controls (collapsed by default) */}
+          <div className="pt-1 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => setShowContextOptions((prev) => !prev)}
+              aria-expanded={showContextOptions}
+              className="text-xs font-semibold text-[#6ee7b7] hover:text-[#a3e635] flex items-center gap-1.5 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] rounded"
+            >
+              <span>{showContextOptions ? '▾' : '▸'}</span>
+              <span>Optional: add specific concern, time cap, or quiet mode</span>
+            </button>
+
+            {showContextOptions && (
+              <div className="mt-3 space-y-3 bg-[#071f19]/45 border border-white/10 rounded-2xl p-3.5 text-xs">
+                <div className="space-y-1.5">
+                  <label htmlFor="manual-concern-input" className="block font-semibold text-[#ecfdf5]">
+                    Add a concern explicitly (optional)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="manual-concern-input"
+                      type="text"
+                      autoComplete="off"
+                      maxLength={100}
+                      value={manualConcernTitle}
+                      onChange={(e) => setManualConcernTitle(e.target.value)}
+                      placeholder="e.g., Nervous about interview"
+                      className="flex-1 px-3 py-2 rounded-xl border border-white/15 bg-[#071f19]/70 text-[#ecfdf5] placeholder:text-[#a7c4b8]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+                    />
+                    <button
+                      type="button"
+                      disabled={!manualConcernTitle.trim() || manualConcerns.length >= 4}
+                      onClick={() => {
+                        if (!manualConcernTitle.trim()) return;
+                        setManualConcerns((prev) => [
+                          ...prev,
+                          { title: manualConcernTitle.trim(), priority_override: 'high' },
+                        ]);
+                        setManualConcernTitle('');
+                      }}
+                      className="px-3 py-2 rounded-xl bg-[#6ee7b7]/20 hover:bg-[#6ee7b7]/35 border border-[#6ee7b7]/40 text-[#ecfdf5] font-bold disabled:opacity-40"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                  {manualConcerns.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {manualConcerns.map((mc, i) => (
+                        <span
+                          key={i}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[#ecfdf5]"
+                        >
+                          <span>{mc.title}</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${mc.title}`}
+                            onClick={() =>
+                              setManualConcerns((prev) => prev.filter((_, idx) => idx !== i))
+                            }
+                            className="text-[#a7c4b8] hover:text-rose-300"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-[#a7c4b8]">Time cap:</span>
+                  {[undefined, 2, 5, 10].map((mins) => (
+                    <button
+                      key={mins ?? 'any'}
+                      type="button"
+                      onClick={() => setMaxMinutesOpt(mins)}
+                      className={`px-2.5 py-1 rounded-full border font-semibold ${
+                        maxMinutesOpt === mins
+                          ? 'bg-[#a3e635] text-[#0b2a22] border-[#a3e635]'
+                          : 'bg-white/5 text-[#ecfdf5] border-white/15'
+                      }`}
+                    >
+                      {mins ? `≤ ${mins}m` : 'Any'}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={discreetOnly}
+                    onClick={() => setDiscreetOnly((v) => !v)}
+                    className={`px-2.5 py-1 rounded-full border font-semibold ${
+                      discreetOnly
+                        ? 'bg-[#6ee7b7] text-[#0b2a22] border-[#6ee7b7]'
+                        : 'bg-white/5 text-[#ecfdf5] border-white/15'
+                    }`}
+                  >
+                    Quiet / discreet setting
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={isNighttimeOpt}
+                    onClick={() => setIsNighttimeOpt((v) => !v)}
+                    className={`px-2.5 py-1 rounded-full border font-semibold ${
+                      isNighttimeOpt
+                        ? 'bg-[#6ee7b7] text-[#0b2a22] border-[#6ee7b7]'
+                        : 'bg-white/5 text-[#ecfdf5] border-white/15'
+                    }`}
+                  >
+                    Late night (rest first)
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={excludeBreathingOpt}
+                    onClick={() => setExcludeBreathingOpt((v) => !v)}
+                    className={`px-2.5 py-1 rounded-full border font-semibold ${
+                      excludeBreathingOpt
+                        ? 'bg-amber-300 text-[#0b2a22] border-amber-300'
+                        : 'bg-white/5 text-[#ecfdf5] border-white/15'
+                    }`}
+                  >
+                    No breathing exercises
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Privacy Disclosure Notice */}
@@ -346,8 +525,8 @@ export default function HomePage() {
           </span>
           <div>
             <strong className="text-[#ecfdf5]">Privacy &amp; Data:</strong> Your wellbeing history is stored locally on this
-            device. When AI personalization is active, your selected mood and note may be sent to
-            Google Gemini to explain recommendations, without your name or identifying information.
+            device and scoped to your browser session cookie. When AI personalization is active, your selected mood and note
+            (with common emails and phone numbers scrubbed) may be sent to Google Gemini without your name or identifying metadata.
           </div>
         </div>
 
@@ -396,6 +575,69 @@ export default function HomePage() {
           )}
         </button>
       </form>
+
+      {inSleepWindow && (
+        <div className="mindora-night-dim p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#d5ede3]">
+          <span>It is within your configured sleep hours. Want a quieter low-stimulation flow?</span>
+          <Link
+            href="/night-mode"
+            className="px-3.5 py-1.5 rounded-full bg-[#6ee7b7]/25 hover:bg-[#6ee7b7]/40 border border-[#6ee7b7]/40 font-bold text-[#ecfdf5]"
+          >
+            Enter Night Mode →
+          </Link>
+        </div>
+      )}
+
+      {/* Core Companion Pathways: Prepare · Support · Learn */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-center text-xs">
+        <Link
+          href="/prepare-me"
+          className="forest-glass p-3 hover:border-[#6ee7b7]/45 transition-colors space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+        >
+          <div className="font-bold text-[#ecfdf5]">Prepare Me</div>
+          <div className="text-[11px] text-[#a7c4b8]">Before: rehearse &amp; card</div>
+        </Link>
+        <Link
+          href="/thought-clarity"
+          className="forest-glass p-3 hover:border-[#6ee7b7]/45 transition-colors space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+        >
+          <div className="font-bold text-[#ecfdf5]">Thought Clarity</div>
+          <div className="text-[11px] text-[#a7c4b8]">Organize or Just Listen</div>
+        </Link>
+        <Link
+          href="/night-mode"
+          className="forest-glass p-3 hover:border-[#6ee7b7]/45 transition-colors space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+        >
+          <div className="font-bold text-[#ecfdf5]">Night Mode</div>
+          <div className="text-[11px] text-[#a7c4b8]">
+            {parkedCount > 0 ? `Morning Brief (${parkedCount})` : 'Park worries calmly'}
+          </div>
+        </Link>
+        <Link
+          href="/playbook"
+          className="forest-glass p-3 hover:border-[#6ee7b7]/45 transition-colors space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+        >
+          <div className="font-bold text-[#ecfdf5]">Coping Playbook</div>
+          <div className="text-[11px] text-[#a7c4b8]">After: what works for you</div>
+        </Link>
+      </div>
+
+      {/* Just Listen & Morning Brief quick access without clutter */}
+      <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#a7c4b8]">
+        <Link
+          href="/thought-clarity?mode=just_listen"
+          className="underline hover:text-[#6ee7b7] font-semibold"
+        >
+          Prefer someone to Just Listen? →
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link href="/morning-brief" className="underline hover:text-[#6ee7b7] font-semibold">
+          Morning Brief{parkedCount > 0 ? ` (${parkedCount})` : ''} →
+        </Link>
+      </div>
+
+      {/* Accessible Human & Professional Support Resources (no exercise required) */}
+      <HumanSupportCard />
     </div>
   );
 }

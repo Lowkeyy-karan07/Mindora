@@ -65,6 +65,8 @@ export const THEME_KEYWORDS: Record<Theme, string[]> = {
   sleep: [
     'sleep',
     'sleeping',
+    'slept',
+    "haven't slept",
     'insomnia',
     'sleepless',
     'cannot sleep',

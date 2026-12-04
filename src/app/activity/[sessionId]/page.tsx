@@ -3,10 +3,62 @@
 import React, { useEffect, useState, use, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Activity, Rating, Session } from '@/types';
+import { Activity, ExerciseCustomization, Rating, Session } from '@/types';
 
 interface PageProps {
   params: Promise<{ sessionId: string }>;
+}
+
+function resolveCustomizationFromContext(act: Activity): ExerciseCustomization | undefined {
+  if (typeof window === 'undefined') return undefined;
+  let candidate: ExerciseCustomization | undefined;
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const encoded = params.get('custom');
+    if (encoded) {
+      candidate = JSON.parse(decodeURIComponent(encoded)) as ExerciseCustomization;
+    }
+  } catch {
+    // Ignore malformed query param
+  }
+
+  if (!candidate) {
+    try {
+      const raw = sessionStorage.getItem('mindora_active_plan');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const plan = parsed?.plan;
+        if (plan?.now?.activity?.id === act.id && plan.now.customization) {
+          candidate = plan.now.customization;
+        } else if (Array.isArray(plan?.next)) {
+          const match = plan.next.find((n: { activity?: { id?: string } }) => n.activity?.id === act.id);
+          if (match?.customization) {
+            candidate = match.customization;
+          }
+        }
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }
+
+  if (!candidate) return undefined;
+
+  // Enforce safe catalog duration bounds
+  const [minDur, maxDur] = act.customization_params?.duration_range || [
+    1,
+    Math.max(5, act.duration_minutes + 3),
+  ];
+  const clampedDuration =
+    typeof candidate.duration_minutes === 'number'
+      ? Math.max(minDur, Math.min(maxDur, Math.round(candidate.duration_minutes)))
+      : act.duration_minutes;
+
+  return {
+    ...candidate,
+    duration_minutes: clampedDuration,
+  };
 }
 
 export default function ActivityPlayerPage({ params }: PageProps) {
@@ -18,12 +70,21 @@ export default function ActivityPlayerPage({ params }: PageProps) {
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
+  const [customization, setCustomization] = useState<ExerciseCustomization | undefined>(undefined);
 
   // Flow states
   const [isCompleted, setIsCompleted] = useState(false);
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
   const [selectedRating, setSelectedRating] = useState<Rating | null>(null);
   const [showStopConfirm, setShowStopConfirm] = useState(false);
+
+  // Optional Phase 3 extended feedback fields (never required)
+  const [showOptionalFeedback, setShowOptionalFeedback] = useState(false);
+  const [distressBefore, setDistressBefore] = useState<string>('');
+  const [distressAfter, setDistressAfter] = useState<string>('');
+  const [uncomfortable, setUncomfortable] = useState<boolean>(false);
+  const [helpedConcern, setHelpedConcern] = useState<string>('');
+  const [scheduleFollowup, setScheduleFollowup] = useState<boolean>(false);
 
   // Fetch session & activity details
   useEffect(() => {
@@ -37,6 +98,9 @@ export default function ActivityPlayerPage({ params }: PageProps) {
         const data = await res.json();
         setSession(data.session);
         setActivity(data.activity);
+        if (data.activity) {
+          setCustomization(resolveCustomizationFromContext(data.activity));
+        }
         if (data.session?.completed) {
           setIsCompleted(true);
         }
@@ -71,10 +135,22 @@ export default function ActivityPlayerPage({ params }: PageProps) {
     try {
       setSelectedRating(rating);
       setSubmittingFeedback(true);
+
+      const beforeNum = distressBefore !== '' ? Number(distressBefore) : null;
+      const afterNum = distressAfter !== '' ? Number(distressAfter) : null;
+
       await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId, rating }),
+        body: JSON.stringify({
+          sessionId,
+          rating,
+          distressBefore: beforeNum !== null && !Number.isNaN(beforeNum) ? beforeNum : null,
+          distressAfter: afterNum !== null && !Number.isNaN(afterNum) ? afterNum : null,
+          uncomfortable,
+          helpedConcern: helpedConcern.trim() || null,
+          ...(scheduleFollowup ? { scheduleFollowup: true } : {}),
+        }),
       });
 
       const params =
@@ -104,7 +180,23 @@ export default function ActivityPlayerPage({ params }: PageProps) {
   };
 
   // Stop activity handler
-  const handleStop = () => {
+  const handleStop = async (markUncomfortable: boolean = false) => {
+    if (markUncomfortable) {
+      try {
+        await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId,
+            rating: 'no',
+            uncomfortable: true,
+            stoppedEarly: true,
+          }),
+        });
+      } catch {
+        // Ignore network errors when leaving
+      }
+    }
     const params =
       typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     if (params?.get('stage') === 'now') {
@@ -210,6 +302,83 @@ export default function ActivityPlayerPage({ params }: PageProps) {
               Your feedback quietly guides future recommendations.
             </p>
           )}
+
+          {/* Optional extra context fields (completely optional, collapsed by default) */}
+          <div className="pt-2 border-t border-white/10 text-left">
+            <button
+              type="button"
+              onClick={() => setShowOptionalFeedback((prev) => !prev)}
+              aria-expanded={showOptionalFeedback}
+              className="text-xs font-semibold text-[#6ee7b7] hover:text-[#a3e635] flex items-center gap-1.5"
+            >
+              <span>{showOptionalFeedback ? '▾' : '▸'}</span>
+              <span>Optional details (distress 0–10, discomfort, return check-in)</span>
+            </button>
+
+            {showOptionalFeedback && (
+              <div className="mt-3 space-y-3 text-xs bg-[#071f19]/60 border border-white/10 rounded-2xl p-3.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="space-y-1 block">
+                    <span className="text-[#a7c4b8] block">Distress before (0–10)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      value={distressBefore}
+                      onChange={(e) => setDistressBefore(e.target.value)}
+                      placeholder="Optional"
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-[#0b2a22] border border-white/20 text-[#ecfdf5]"
+                    />
+                  </label>
+                  <label className="space-y-1 block">
+                    <span className="text-[#a7c4b8] block">Distress after (0–10)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      value={distressAfter}
+                      onChange={(e) => setDistressAfter(e.target.value)}
+                      placeholder="Optional"
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-[#0b2a22] border border-white/20 text-[#ecfdf5]"
+                    />
+                  </label>
+                </div>
+
+                <label className="space-y-1 block">
+                  <span className="text-[#a7c4b8] block">Which concern did it help? (optional)</span>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    autoComplete="off"
+                    value={helpedConcern}
+                    onChange={(e) => setHelpedConcern(e.target.value)}
+                    placeholder="e.g. Exam stress, restlessness"
+                    className="w-full px-2.5 py-1.5 rounded-xl bg-[#0b2a22] border border-white/20 text-[#ecfdf5]"
+                  />
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer text-[#ecfdf5]">
+                  <input
+                    type="checkbox"
+                    checked={uncomfortable}
+                    onChange={(e) => setUncomfortable(e.target.checked)}
+                    className="rounded border-white/30"
+                  />
+                  <span>This exercise felt uncomfortable (avoid recommending automatically)</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer text-[#ecfdf5]">
+                  <input
+                    type="checkbox"
+                    checked={scheduleFollowup}
+                    onChange={(e) => setScheduleFollowup(e.target.checked)}
+                    className="rounded border-white/30"
+                  />
+                  <span>Ask again inside Mindora when I return in ~15–20 min</span>
+                </label>
+              </div>
+            )}
+          </div>
         </div>
 
         <div>
@@ -255,23 +424,36 @@ export default function ActivityPlayerPage({ params }: PageProps) {
       {/* Activity-Specific Player Area */}
       <div className="flex-1 flex flex-col items-center justify-center py-4 sm:py-6">
         {activity.type === 'breathing' && (
-          <BreathingPlayer activity={activity} onComplete={handleCompleteActivity} />
+          <BreathingPlayer
+            activity={activity}
+            customization={customization}
+            onComplete={handleCompleteActivity}
+          />
         )}
 
         {activity.type === 'grounding' && (
-          <GroundingPlayer activity={activity} onComplete={handleCompleteActivity} />
+          <GroundingPlayer
+            activity={activity}
+            customization={customization}
+            onComplete={handleCompleteActivity}
+          />
         )}
 
         {activity.type === 'journaling' && (
           <JournalingPlayer
             sessionId={sessionId}
             activity={activity}
+            customization={customization}
             onComplete={handleCompleteActivity}
           />
         )}
 
         {activity.type === 'break' && (
-          <BreakPlayer activity={activity} onComplete={handleCompleteActivity} />
+          <BreakPlayer
+            activity={activity}
+            customization={customization}
+            onComplete={handleCompleteActivity}
+          />
         )}
       </div>
 
@@ -290,20 +472,29 @@ export default function ActivityPlayerPage({ params }: PageProps) {
             <p className="text-sm text-[#a7c4b8] leading-relaxed">
               You can stop anytime without pressure. Would you like to continue or end this practice?
             </p>
-            <div className="flex gap-2.5 pt-2">
+            <div className="flex flex-col gap-2 pt-2">
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowStopConfirm(false)}
+                  className="flex-1 py-2.5 px-4 rounded-full border border-white/20 bg-white/10 text-[#ecfdf5] font-semibold text-sm hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+                >
+                  Continue
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStop(false)}
+                  className="flex-1 py-2.5 px-4 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                >
+                  End Now
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowStopConfirm(false)}
-                className="flex-1 py-2.5 px-4 rounded-full border border-white/20 bg-white/10 text-[#ecfdf5] font-semibold text-sm hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+                onClick={() => handleStop(true)}
+                className="w-full py-2 px-4 rounded-full border border-rose-300/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-100 text-xs font-semibold"
               >
-                Continue
-              </button>
-              <button
-                type="button"
-                onClick={handleStop}
-                className="flex-1 py-2.5 px-4 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
-              >
-                End Now
+                End &amp; mark uncomfortable (avoid automatically)
               </button>
             </div>
           </div>
@@ -322,12 +513,15 @@ interface BreathingStep {
   scaleClass: string;
 }
 
-function getBreathingPattern(activityId: string): BreathingStep[] {
+function getBreathingPattern(
+  activityId: string,
+  pacing?: ExerciseCustomization['pacing']
+): BreathingStep[] {
   if (activityId === '4-7-8-breathing') {
     return [
       { label: 'Inhale', duration: 4, scaleClass: 'scale-125' },
-      { label: 'Hold', duration: 7, scaleClass: 'scale-125' },
-      { label: 'Exhale', duration: 8, scaleClass: 'scale-90' },
+      { label: 'Hold', duration: pacing === 'gentle' ? 4 : 7, scaleClass: 'scale-125' },
+      { label: 'Exhale', duration: pacing === 'gentle' ? 6 : 8, scaleClass: 'scale-90' },
     ];
   }
   if (activityId === 'physiological-sigh') {
@@ -335,6 +529,13 @@ function getBreathingPattern(activityId: string): BreathingStep[] {
       { label: 'Deep Inhale', duration: 2, scaleClass: 'scale-115' },
       { label: 'Top Inhale', duration: 1, scaleClass: 'scale-125' },
       { label: 'Long Sigh', duration: 4, scaleClass: 'scale-90' },
+    ];
+  }
+  if (pacing === 'gentle') {
+    return [
+      { label: 'Inhale', duration: 4, scaleClass: 'scale-125' },
+      { label: 'Soft Hold', duration: 2, scaleClass: 'scale-125' },
+      { label: 'Slow Exhale', duration: 6, scaleClass: 'scale-90' },
     ];
   }
   return [
@@ -347,16 +548,19 @@ function getBreathingPattern(activityId: string): BreathingStep[] {
 
 function BreathingPlayer({
   activity,
+  customization,
   onComplete,
 }: {
   activity: Activity;
+  customization?: ExerciseCustomization;
   onComplete: () => void;
 }) {
-  const pattern = getBreathingPattern(activity.id);
+  const pattern = getBreathingPattern(activity.id, customization?.pacing);
   const [stepIndex, setStepIndex] = useState(0);
   const [stepSecondsLeft, setStepSecondsLeft] = useState(pattern[0].duration);
   const [isPaused, setIsPaused] = useState(false);
-  const [totalSecondsLeft, setTotalSecondsLeft] = useState(activity.duration_minutes * 60);
+  const effectiveMinutes = customization?.duration_minutes ?? activity.duration_minutes;
+  const [totalSecondsLeft, setTotalSecondsLeft] = useState(Math.max(60, effectiveMinutes * 60));
 
   const currentStep = pattern[stepIndex];
 
@@ -519,9 +723,22 @@ function BreathingPlayer({
 
       {/* Session progress and controls */}
       <div className="text-center space-y-4">
-        <div className="text-sm font-semibold text-[#a7c4b8] tabular-nums">
-          Remaining: <span className="text-[#ecfdf5]">{formatTime(totalSecondsLeft)}</span>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+          {customization?.discreet_mode && (
+            <span className="px-2.5 py-0.5 rounded-full bg-[#6ee7b7]/15 border border-[#6ee7b7]/35 text-[#6ee7b7] font-semibold">
+              Quiet / discreet pacing
+            </span>
+          )}
+          <span className="text-sm font-semibold text-[#a7c4b8] tabular-nums">
+            Remaining: <span className="text-[#ecfdf5]">{formatTime(totalSecondsLeft)}</span>
+          </span>
         </div>
+
+        {(customization?.optional_steps?.[0] || activity.safety_considerations?.[0]) && (
+          <p className="text-xs text-[#a7c4b8] max-w-md mx-auto">
+            {customization?.optional_steps?.[0] || activity.safety_considerations?.[0]}
+          </p>
+        )}
 
         <div className="flex items-center justify-center gap-3">
           <button
@@ -550,12 +767,22 @@ function BreathingPlayer({
 // ------------------------------------------------------------- //
 function GroundingPlayer({
   activity,
+  customization,
   onComplete,
 }: {
   activity: Activity;
+  customization?: ExerciseCustomization;
   onComplete: () => void;
 }) {
-  const steps = activity.steps || [];
+  const baseSteps = activity.steps || [];
+  const trimmedSteps =
+    customization?.guidance_length === 'short' && baseSteps.length > 3
+      ? baseSteps.slice(0, 3)
+      : baseSteps;
+  const steps =
+    customization?.optional_steps && customization.optional_steps.length > 0
+      ? [...trimmedSteps, ...customization.optional_steps]
+      : trimmedSteps;
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
 
@@ -664,10 +891,12 @@ function GroundingPlayer({
 function JournalingPlayer({
   sessionId,
   activity,
+  customization,
   onComplete,
 }: {
   sessionId: string;
   activity: Activity;
+  customization?: ExerciseCustomization;
   onComplete: () => void;
 }) {
   const [text, setText] = useState('');
@@ -675,6 +904,7 @@ function JournalingPlayer({
   const [savedNotice, setSavedNotice] = useState(false);
 
   const prompt =
+    customization?.reflection_prompt ||
     activity.steps?.[1] ||
     activity.description ||
     'Take a quiet breath and write whatever comes to mind.';
@@ -712,6 +942,11 @@ function JournalingPlayer({
         <p className="text-sm sm:text-base font-semibold text-[#ecfdf5] leading-relaxed">
           {prompt}
         </p>
+        {customization?.contextual_example && (
+          <p className="text-xs text-[#a7c4b8] pt-1">
+            {customization.contextual_example}
+          </p>
+        )}
       </div>
 
       {/* Journal Textarea */}
@@ -769,12 +1004,15 @@ function JournalingPlayer({
 // ------------------------------------------------------------- //
 function BreakPlayer({
   activity,
+  customization,
   onComplete,
 }: {
   activity: Activity;
+  customization?: ExerciseCustomization;
   onComplete: () => void;
 }) {
-  const totalDuration = Math.max(60, activity.duration_minutes * 60);
+  const effectiveMinutes = customization?.duration_minutes ?? activity.duration_minutes;
+  const totalDuration = Math.max(60, effectiveMinutes * 60);
   const [secondsLeft, setSecondsLeft] = useState(totalDuration);
   const [isPaused, setIsPaused] = useState(false);
 

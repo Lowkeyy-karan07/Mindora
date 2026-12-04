@@ -1,5 +1,7 @@
 import {
+  ManualConcernInput,
   Mood,
+  PriorityOverrideValue,
   Recommendation,
   RecommendationResult,
   WellbeingPlan,
@@ -8,19 +10,25 @@ import { scoreCandidates } from './rules';
 import { FeedbackSummaryItem, getAiPlan } from './ai';
 import {
   getActivityCompletionCounts,
+  getFeedbackObservations,
   getLatestFeedbackPerActivity,
   getRecentSessions,
+  getUserPreferences,
 } from '../db';
 import { checkSafety } from '../safety';
 import { detectThemes } from './themes';
 import { buildPools, buildRulesPlan, PoolConstraints } from './plan';
 import { getFallbackSuggestions } from './fallbackSuggestions';
+import { applyMultiScenarioLayer } from './multiScenario';
 
 export * from './rules';
 export * from './ai';
 export * from './themes';
 export * from './fallbackTemplates';
 export * from './plan';
+export * from './priority';
+export * from './schema';
+export * from './multiScenario';
 
 function createPlanRecommendationResult(
   mood: Mood,
@@ -29,11 +37,15 @@ function createPlanRecommendationResult(
   has_note: boolean
 ): RecommendationResult & Recommendation[] {
   const recommendations: Recommendation[] = [
-    {
-      activity: plan.now.activity,
-      reason: plan.now.reason,
-      personalised_by: plan.now.by,
-    },
+    ...(plan.now
+      ? [
+          {
+            activity: plan.now.activity,
+            reason: plan.now.reason,
+            personalised_by: plan.now.by,
+          },
+        ]
+      : []),
     ...plan.next.map((item) => ({
       activity: item.activity,
       reason: item.reason,
@@ -59,6 +71,11 @@ function createPlanRecommendationResult(
   }) as RecommendationResult & Recommendation[];
 }
 
+export interface RecommendPhase2Options {
+  manualConcerns?: ManualConcernInput[];
+  priorityOverrides?: Record<string, PriorityOverrideValue>;
+}
+
 /**
  * Main recommendation entry point.
  * Builds constrained now/next pools, optionally invokes Gemini to decide the ordered plan,
@@ -69,13 +86,53 @@ export async function recommend(
   note?: string | null,
   userId: string = 'demo-user',
   constraints?: PoolConstraints,
-  diagnosticHook?: (info: string) => void
+  diagnosticHook?: (info: string) => void,
+  phase2Options?: RecommendPhase2Options
 ): Promise<RecommendationResult & Recommendation[]> {
-  const hasNote = Boolean(note && note.trim().length > 0);
+  const hasNote = Boolean(
+    (note && note.trim().length > 0) ||
+      (phase2Options?.manualConcerns && phase2Options.manualConcerns.length > 0)
+  );
   const latestFeedback = getLatestFeedbackPerActivity(userId, mood);
   const recentSessions = getRecentSessions(userId, 20);
   const completionCounts = getActivityCompletionCounts(userId);
+  const userPreferences = getUserPreferences(userId);
+  const feedbackObservations = getFeedbackObservations(userId);
   const detectedThemes = detectThemes(note);
+
+  // Merge user-declared exclusions + discomfort-reported activities BEFORE pool construction & scoring
+  const uncomfortableIds = feedbackObservations
+    .filter(
+      (o) =>
+        o.uncomfortable &&
+        (!userPreferences.learning_reset_at || o.created_at >= userPreferences.learning_reset_at)
+    )
+    .map((o) => o.activity_id);
+
+  const effectiveConstraints: PoolConstraints | undefined = (() => {
+    const mergedExcludeTypes = Array.from(
+      new Set([...(constraints?.excludeTypes || []), ...userPreferences.excluded_types])
+    );
+    const mergedHardExcludeIds = Array.from(
+      new Set([
+        ...(constraints?.hardExcludeActivityIds || []),
+        ...userPreferences.excluded_activity_ids,
+        ...uncomfortableIds,
+      ])
+    );
+    const hasAny =
+      Boolean(constraints) ||
+      mergedExcludeTypes.length > 0 ||
+      mergedHardExcludeIds.length > 0;
+    if (!hasAny) return undefined;
+    return {
+      ...constraints,
+      ...(mergedExcludeTypes.length > 0 ? { excludeTypes: mergedExcludeTypes } : {}),
+      ...(mergedHardExcludeIds.length > 0
+        ? { hardExcludeActivityIds: mergedHardExcludeIds }
+        : {}),
+    };
+  })();
 
   // Score without themes for unbiased AI pools (buildPools uses mood_fit, quick/relief, feedback & constraints only)
   const scored = scoreCandidates(mood, latestFeedback, recentSessions, {
@@ -83,20 +140,40 @@ export async function recommend(
     note: undefined,
   });
 
-  const pools = buildPools(mood, [], scored, latestFeedback, constraints);
+  const pools = buildPools(mood, [], scored, latestFeedback, effectiveConstraints);
+
+  const finalizePlan = (rawPlan: WellbeingPlan): RecommendationResult & Recommendation[] => {
+    const enrichedPlan = applyMultiScenarioLayer({
+      plan: rawPlan,
+      mood,
+      note,
+      manualConcerns: phase2Options?.manualConcerns,
+      priorityOverrides: phase2Options?.priorityOverrides,
+      constraints: effectiveConstraints,
+      recentFeedback: latestFeedback,
+      recentSessions,
+      feedbackObservations,
+      userPreferences,
+    });
+    return createPlanRecommendationResult(mood, enrichedPlan, pools.constraints_relaxed, hasNote);
+  };
 
   // 1. Safety check guard: NEVER call Gemini if safety trigger is present
   if (note && checkSafety(note).triggered) {
-    const rulesPlan = buildRulesPlan(mood, detectedThemes, note, pools);
-    return createPlanRecommendationResult(mood, rulesPlan, pools.constraints_relaxed, hasNote);
+    const rulesPlan = buildRulesPlan(mood, detectedThemes, note, pools, {
+      constraints: effectiveConstraints,
+    });
+    return finalizePlan(rulesPlan);
   }
 
   // 2. Rules-only conditions: DEMO_MODE or missing API key
   const isDemoMode = process.env.DEMO_MODE === 'true';
   const apiKey = process.env.GEMINI_API_KEY;
   if (isDemoMode || !apiKey || apiKey.trim() === '') {
-    const rulesPlan = buildRulesPlan(mood, detectedThemes, note, pools);
-    return createPlanRecommendationResult(mood, rulesPlan, pools.constraints_relaxed, hasNote);
+    const rulesPlan = buildRulesPlan(mood, detectedThemes, note, pools, {
+      constraints: effectiveConstraints,
+    });
+    return finalizePlan(rulesPlan);
   }
 
   // 3. Build anonymised feedback summary (rating under this mood + completion count, never user_id)
@@ -136,15 +213,12 @@ export async function recommend(
   });
 
   if (aiOutcome) {
-    return createPlanRecommendationResult(
-      mood,
-      aiOutcome.plan,
-      pools.constraints_relaxed,
-      hasNote
-    );
+    return finalizePlan(aiOutcome.plan);
   }
 
   // 5. Complete fallback to deterministic rules plan
-  const fallbackPlan = buildRulesPlan(mood, detectedThemes, note, pools);
-  return createPlanRecommendationResult(mood, fallbackPlan, pools.constraints_relaxed, hasNote);
+  const fallbackPlan = buildRulesPlan(mood, detectedThemes, note, pools, {
+    constraints: effectiveConstraints,
+  });
+  return finalizePlan(fallbackPlan);
 }

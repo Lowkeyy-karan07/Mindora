@@ -54,6 +54,19 @@ body {
   border-radius: 28px;
 }
 
+/* Night Mode low-stimulation dim surface reusing Forest Glass palette */
+.mindora-night-dim {
+  background: rgba(4, 14, 11, 0.92);
+  border: 1px solid rgba(167, 196, 184, 0.16);
+  border-radius: 26px;
+}
+
+.mindora-night-dim *,
+.mindora-night-dim {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
 @keyframes mindoraPageEnter {
   from {
     opacity: 0;

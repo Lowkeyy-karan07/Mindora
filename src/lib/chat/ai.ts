@@ -14,7 +14,7 @@ import { parseConstraints } from './intent';
 import { scoreCandidates } from '../recommender/rules';
 import { buildPools, buildRulesPlan, PoolConstraints } from '../recommender/plan';
 import { checkSafety } from '../safety';
-import { executeGeminiJsonCall, resolveModelName } from '../ai/gemini';
+import { executeGeminiJsonCall, resolveModelName, sanitizeForExternalAi } from '../ai/gemini';
 
 export const CHAT_SYSTEM_PROMPT = `You are a supportive wellbeing coach, not a therapist.
 You only discuss the suggested activities and how to adjust them to fit the user's request and situation.
@@ -56,7 +56,10 @@ export function buildTemplateReply(
   const firstAct = firstRec?.activity;
   let reply = '';
 
-  if (constraints.wants_why) {
+  if (recommendations.length === 0) {
+    reply =
+      'No practices match all of your active exclusions and time limits together, and I kept your filters strict rather than overriding them. Try allowing slightly more time or removing one filter.';
+  } else if (constraints.wants_why) {
     if (firstRec) {
       const cleanReason = firstRec.reason.replace(/\.$/, '').toLowerCase();
       reply = `I suggested ${firstAct.title} first because ${cleanReason}. Your next activities support steady follow-through while feeling ${mood.toLowerCase()}.`;
@@ -127,7 +130,7 @@ function buildUpdatedNowAndNext(
   poolConstraints: PoolConstraints,
   bySource: 'ai' | 'rules'
 ): {
-  now: PlanNowItem;
+  now?: PlanNowItem;
   next: PlanNextItem[];
   recommendations: Recommendation[];
   constraints_relaxed: boolean;
@@ -139,13 +142,24 @@ function buildUpdatedNowAndNext(
   });
 
   const pools = buildPools(mood, themes, scored, feedbackMap, poolConstraints);
-  const rulesPlan = buildRulesPlan(mood, themes, note, pools);
+  const rulesPlan = buildRulesPlan(mood, themes, note, pools, {
+    constraints: poolConstraints,
+  });
 
-  const now: PlanNowItem = {
-    ...rulesPlan.now,
-    by: bySource,
-    personalised_by: bySource,
-  };
+  // Strictly build `now` ONLY from constrained pools.now_pool (never bypass exclusions/time limits)
+  const nowFromPool = pools.now_pool[0];
+  const now: PlanNowItem | undefined = nowFromPool
+    ? {
+        activity: nowFromPool,
+        reason: rulesPlan.now.activity.id === nowFromPool.id ? rulesPlan.now.reason : nowFromPool.description,
+        instruction:
+          rulesPlan.now.activity.id === nowFromPool.id
+            ? rulesPlan.now.instruction
+            : `Pause for a moment and follow ${nowFromPool.title}.`,
+        by: bySource,
+        personalised_by: bySource,
+      }
+    : undefined;
   const next: PlanNextItem[] = rulesPlan.next.map((item) => ({
     ...item,
     by: bySource,
@@ -153,11 +167,15 @@ function buildUpdatedNowAndNext(
   }));
 
   const recommendations: Recommendation[] = [
-    {
-      activity: now.activity,
-      reason: now.reason,
-      personalised_by: bySource,
-    },
+    ...(now
+      ? [
+          {
+            activity: now.activity,
+            reason: now.reason,
+            personalised_by: bySource,
+          },
+        ]
+      : []),
     ...next.map((item) => ({
       activity: item.activity,
       reason: item.reason,
@@ -166,7 +184,9 @@ function buildUpdatedNowAndNext(
   ];
 
   const relaxationNote = pools.constraints_relaxed
-    ? 'I loosened one filter slightly so your Right now and Next options stay balanced.'
+    ? 'I kept your active exclusions and time limit intact while reusing an earlier option so you still have choices.'
+    : recommendations.length > 0 && recommendations.length < 3
+    ? 'Showing fewer practices so your active exclusions and time limit remain strictly honored.'
     : undefined;
 
   return {
@@ -259,10 +279,10 @@ export async function handleChatRefinement(
     return runRulesFallback();
   }
 
-  // 4. Construct AI payload: NO action_steps, NO situation, NO user_id
+  // 4. Construct sanitized AI payload: NO action_steps, NO situation, NO user_id, PII scrubbed
   const payload = {
     mood,
-    note: note ? note.trim().slice(0, 300) : null,
+    note: note ? sanitizeForExternalAi(note.trim().slice(0, 300)) : null,
     themes,
     current_activities: currentActivities.slice(0, 3).map((a) => ({
       id: a.id,
@@ -272,9 +292,9 @@ export async function handleChatRefinement(
     })),
     history: history.slice(-6).map((h) => ({
       role: h.role,
-      content: h.content,
+      content: sanitizeForExternalAi(h.content),
     })),
-    user_message: message.trim().slice(0, 300),
+    user_message: sanitizeForExternalAi(message.trim().slice(0, 300)),
   };
 
   const modelName = resolveModelName(process.env.GEMINI_MODEL);

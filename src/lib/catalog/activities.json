@@ -27,7 +27,33 @@
     "tags": [
       "calm",
       "breathing"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Breathe at a comfortable pace; skip holds if you feel lightheaded or dizzy."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        4
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: 4-4-4-4 paced breathing practice (non-clinical stress reset)"
   },
   {
     "id": "4-7-8-breathing",
@@ -57,7 +83,31 @@
       "sleep",
       "rest",
       "calm"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "rest"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "home_private",
+      "any"
+    ],
+    "safety_considerations": [
+      "Breathe at a comfortable pace; skip holds if you feel lightheaded or dizzy."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        4
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Extended-exhale 4-7-8 breathing cadence (non-clinical winding down)"
   },
   {
     "id": "physiological-sigh",
@@ -86,7 +136,32 @@
     "tags": [
       "calm",
       "breathing"
-    ]
+    ],
+    "emotional_needs": [
+      "calm"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Breathe at a comfortable pace; skip holds if you feel lightheaded or dizzy."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        4
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Double-inhale elongated exhale breath reset (everyday calming tool)"
   },
   {
     "id": "5-4-3-2-1-grounding",
@@ -115,7 +190,34 @@
     "tags": [
       "calm",
       "grounding"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "clarity"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private",
+      "outdoors"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Sensory 5-4-3-2-1 orientation check-in (everyday grounding practice)"
   },
   {
     "id": "body-scan",
@@ -146,7 +248,31 @@
       "sleep",
       "rest",
       "calm"
-    ]
+    ],
+    "emotional_needs": [
+      "rest",
+      "calm"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "home_private",
+      "quiet_discreet"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Gentle head-to-toe tension awareness check-in (non-clinical relaxation)"
   },
   {
     "id": "release-unclench",
@@ -176,7 +302,33 @@
     "tags": [
       "calm",
       "grounding"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "comfort"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Brief jaw and shoulder tension release (everyday physical reset)"
   },
   {
     "id": "brain-dump",
@@ -205,7 +357,34 @@
     "tags": [
       "calm",
       "reflection"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "one-small-step",
@@ -232,7 +411,34 @@
     "relief": "calm",
     "tags": [
       "work"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "gratitude-moment",
@@ -260,7 +466,34 @@
     "tags": [
       "lift",
       "reflection"
-    ]
+    ],
+    "emotional_needs": [
+      "comfort",
+      "connection",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "name-what-you-feel",
@@ -288,7 +521,33 @@
     "tags": [
       "calm",
       "reflection"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "screen-movement-break",
@@ -318,7 +577,32 @@
     "tags": [
       "movement",
       "screen_break"
-    ]
+    ],
+    "emotional_needs": [
+      "energy",
+      "calm"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "home_private",
+      "work_study",
+      "outdoors"
+    ],
+    "safety_considerations": [
+      "Move gently within a comfortable range; skip if you feel pain or strain."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        8
+      ],
+      "supports_discreet": false,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Away-from-screen posture and distance-gaze break (everyday rest)"
   },
   {
     "id": "break-it-into-one-small-step",
@@ -347,7 +631,34 @@
     "tags": [
       "work",
       "study"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "25-minute-focus-sprint",
@@ -377,7 +688,31 @@
       "work",
       "study",
       "focus_sprint"
-    ]
+    ],
+    "emotional_needs": [
+      "focus",
+      "clarity"
+    ],
+    "effort_level": "high",
+    "environment": [
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        10,
+        25
+      ],
+      "supports_discreet": false,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Single-task 25-minute timer block (everyday study/work pacing)"
   },
   {
     "id": "name-worry-park-it",
@@ -409,7 +744,35 @@
     "tags": [
       "calm",
       "reflection"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect",
+      "clarity"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Writing reflects personal thoughts only; stop anytime if reflection feels overwhelming."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        8
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "reach-out-to-one-person",
@@ -440,7 +803,32 @@
       "lift",
       "social",
       "phone"
-    ]
+    ],
+    "emotional_needs": [
+      "connection",
+      "comfort"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "home_private",
+      "quiet_discreet"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Low-pressure social outreach prompt (everyday social support)"
   },
   {
     "id": "sleep-wind-down",
@@ -469,7 +857,31 @@
       "sleep",
       "rest",
       "calm"
-    ]
+    ],
+    "emotional_needs": [
+      "rest",
+      "calm"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "home_private",
+      "quiet_discreet"
+    ],
+    "safety_considerations": [
+      "Breathe at a comfortable pace; skip holds if you feel lightheaded or dizzy."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Slow evening breathing wind-down routine (non-clinical sleep prep)"
   },
   {
     "id": "self-kindness-pause",
@@ -499,7 +911,35 @@
     "tags": [
       "lift",
       "comfort"
-    ]
+    ],
+    "emotional_needs": [
+      "comfort",
+      "focus",
+      "reflect",
+      "clarity"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Writing reflects personal thoughts only; stop anytime if reflection feels overwhelming."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "small-comfort-act",
@@ -527,7 +967,31 @@
     "tags": [
       "lift",
       "comfort"
-    ]
+    ],
+    "emotional_needs": [
+      "comfort",
+      "rest"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "home_private",
+      "any"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": false,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Warm tea/blanket physical self-soothing pause (everyday comfort)"
   },
   {
     "id": "savour-the-moment",
@@ -553,7 +1017,33 @@
     "tags": [
       "lift",
       "grounding"
-    ]
+    ],
+    "emotional_needs": [
+      "comfort",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "outdoors",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Mindful positive noticing pause (everyday wellbeing reflection)"
   },
   {
     "id": "set-one-intention",
@@ -582,7 +1072,35 @@
     "tags": [
       "work",
       "study"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "clarity",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "brain-dump-pick-one",
@@ -616,7 +1134,34 @@
     "tags": [
       "work",
       "study"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        7
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "shoulder-release-stretch",
@@ -646,7 +1191,32 @@
     "tags": [
       "calm",
       "movement"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "comfort"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "work_study",
+      "home_private",
+      "any"
+    ],
+    "safety_considerations": [
+      "Move gently within a comfortable range; skip if you feel pain or strain."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": false,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Gentle seated shoulder mobility sequence (everyday tension release)"
   },
   {
     "id": "name-one-good-thing",
@@ -678,7 +1248,34 @@
     "tags": [
       "lift",
       "reflection"
-    ]
+    ],
+    "emotional_needs": [
+      "comfort",
+      "connection",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "stand-and-stretch-60-seconds",
@@ -711,7 +1308,32 @@
     "tags": [
       "lift",
       "movement"
-    ]
+    ],
+    "emotional_needs": [
+      "energy",
+      "clarity"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "work_study",
+      "home_private",
+      "outdoors"
+    ],
+    "safety_considerations": [
+      "Move gently within a comfortable range; skip if you feel pain or strain."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": false,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: 60-second upright posture reset (everyday desk break)"
   },
   {
     "id": "music-reset",
@@ -743,7 +1365,31 @@
     "tags": [
       "lift",
       "audio"
-    ]
+    ],
+    "emotional_needs": [
+      "comfort",
+      "energy"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "home_private",
+      "any"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": false,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: One calming/uplifting song pause (everyday mood regulation)"
   },
   {
     "id": "message-one-friend",
@@ -777,7 +1423,33 @@
       "lift",
       "social",
       "phone"
-    ]
+    ],
+    "emotional_needs": [
+      "connection",
+      "comfort"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Brief asynchronous check-in message (everyday connection habit)"
   },
   {
     "id": "splash-and-reset",
@@ -810,7 +1482,30 @@
     "tags": [
       "calm",
       "grounding"
-    ]
+    ],
+    "emotional_needs": [
+      "energy",
+      "calm"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        5
+      ],
+      "supports_discreet": false,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": false,
+      "supports_pacing": true,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Cool water sensory face/hand reset (everyday alertness pause)"
   },
   {
     "id": "pick-one-thing-matters",
@@ -843,7 +1538,34 @@
     "tags": [
       "work",
       "study"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "write-it-down-park-it",
@@ -874,7 +1596,33 @@
     "tags": [
       "calm",
       "reflection"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "reflect"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Writing reflects personal thoughts only; stop anytime if reflection feels overwhelming."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        7
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "decide-next-20-minutes",
@@ -907,7 +1655,34 @@
     "tags": [
       "work",
       "study"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "write-the-unsent-message",
@@ -943,7 +1718,35 @@
       "calm",
       "conflict",
       "reflection"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect",
+      "clarity"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Writing reflects personal thoughts only; stop anytime if reflection feels overwhelming."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        8
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "list-who-owns-what",
@@ -978,7 +1781,34 @@
       "work",
       "study",
       "teamwork"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        8
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "draft-one-clear-ask",
@@ -1014,7 +1844,35 @@
       "work",
       "study",
       "teamwork"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect",
+      "clarity"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Writing reflects personal thoughts only; stop anytime if reflection feels overwhelming."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        8
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "pick-conversation-moment",
@@ -1050,7 +1908,35 @@
       "calm",
       "conflict",
       "communication"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect",
+      "clarity"
+    ],
+    "effort_level": "low",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Writing reflects personal thoughts only; stop anytime if reflection feels overwhelming."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        6
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "separate-facts-feelings",
@@ -1086,7 +1972,35 @@
       "calm",
       "conflict",
       "reflection"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect",
+      "clarity"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Writing reflects personal thoughts only; stop anytime if reflection feels overwhelming."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        7
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   },
   {
     "id": "plan-b-deadline",
@@ -1120,6 +2034,33 @@
     "tags": [
       "work",
       "study"
-    ]
+    ],
+    "emotional_needs": [
+      "calm",
+      "focus",
+      "reflect"
+    ],
+    "effort_level": "medium",
+    "environment": [
+      "any",
+      "quiet_discreet",
+      "work_study",
+      "home_private"
+    ],
+    "safety_considerations": [
+      "Everyday wellbeing practice only; stop whenever you wish."
+    ],
+    "customization_params": {
+      "duration_range": [
+        1,
+        8
+      ],
+      "supports_discreet": true,
+      "supports_guidance_depth": true,
+      "supports_custom_prompt": true,
+      "supports_pacing": false,
+      "optional_steps_supported": true
+    },
+    "source_reference": "Mindora Library: Structured non-clinical reflective writing prompt"
   }
 ]

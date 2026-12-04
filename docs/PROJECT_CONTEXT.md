@@ -1,33 +1,38 @@
-=== SPEC ===
-Mindora: Personalized Wellbeing Coach. ONE core problem: people under everyday stress cannot easily decide which simple wellbeing activity suits their mood; Mindora reduces this to one check-in and three explained, feedback-aware suggestions.
-Journey: mood check-in → 3 recommendations with reasons → interactive activity → feedback → dashboard. Feedback changes future rankings.
-NOT a therapist/diagnostic/emergency service. Never diagnose or give medical advice.
-Moods: Anxious, Stressed, Sad, Overwhelmed, Okay. Optional note max 300 chars.
-Stack: Next.js, TS, Tailwind, better-sqlite3 at ./data/mindora.db (path relative to project root, auto-create dir), Zod validation, Gemini (@google/genai) server-side only via GEMINI_API_KEY and GEMINI_MODEL env vars. API routes use Node runtime (export const runtime = "nodejs"). Single seeded user "demo-user"; every table has user_id. No auth.
-Tables: users(id,created_at); checkins(id,user_id,mood,note,created_at); sessions(id,user_id,checkin_id,activity_id,started_at,completed_at,completed); feedback(id,user_id,session_id,rating yes|a_little|no,created_at); journal_entries(id,user_id,session_id,prompt,text,created_at).
-Activities come from /src/lib/catalog/activities.json (id,title,type breathing|grounding|journaling|break,duration_minutes,mood_fit Record<Mood, 1|2|3> with max 3 moods,target_themes[],description,steps[]).
-Feedback scoring: score = mood_fit * 3 + theme bonus (+5 if mood_fit >= 1) + feedback preference (capped to -2..+2) - small penalty if completed in last 24h. Mood fit dominates feedback. Mood-aware feedback prefers feedback given under the same mood; feedback under a different mood counts at half weight. Diversity: top 3 has at most 2 activities of the same type; Okay must never return only breathing/grounding. Deterministic tie-break by activity id.
-Privacy: disclose storage; disclose Gemini use; never send identifying info; never log notes/journals (log failure categories only); rules-only mode when DEMO_MODE=true or no key; Delete my data removes everything for the user.
-Safety: basic phrase-based crisis trigger (NOT a reliable risk assessment); runs first; if triggered, no Gemini call, no recommendations, show supportive screen (trusted person, local emergency services, local crisis service; don't hardcode one country). Footer disclaimer on all pages.
-Note themes: The optional note is used to pick situation-specific activities, in both rules and AI mode. Themes are detected via keyword/phrase matching (e.g. academics, work, sleep, relationships, loneliness, health_worry, money, general) and grant a theme-match bonus (+5 for mood_fit >= 1) to surface contextually relevant activities with situation-specific reasons.
-AI Evaluation & Status:
-- Status API: GET /api/status returns { mode: "ai" | "rules" } without secrets. The check-in page shows a status badge ("AI personalisation: on" or "Rules mode").
-- Candidate Pool: Gemini selects only from the top 6 scored candidates from rankActivities (mood_fit >= 1, theme bonus and feedback included, same-type cap not applied).
-- Structured JSON: Gemini returns {"understanding":{"main_concern":"","intensity":"low|medium|high","need":"calm|focus|comfort|connection|energy|reflect"},"acknowledgement":"","recommendations":[{"activity_id":"","reason":""}],"next_step":""}.
-- Need Tag: Recommendations view displays a badge with the identified need (e.g. "Looks like you need: focus").
-- Resilience & Retries: 8s timeout, 1 retry on invalid JSON, automatic fallback to rules with situation-specific guidance. Re-applies same-type cap (max 2 of one type) after AI picks. Never logs notes.
-Follow-up chat:
-- The follow-up chat only refines the 3 recommendations for the current check-in. It is not a general chatbot, is not therapy, and cannot provide medical advice.
-- Chat text is ephemeral (held in client state only for the session), is never stored in the database, and is never logged to server logs or console.
-- Quick chips & constraints: adjusts recommendations based on user constraints (max duration, exclude/include types, swapping cards, explaining why or how to practice).
-- Safety first: checkSafety runs on every chat message before any AI or processing. If triggered, returns {safety: true}, makes no Gemini call, stores nothing, and renders the Safety Screen.
-- Fallback: in DEMO_MODE=true or when Gemini fails/times out (5s), responds using templated responses and deterministic rules constraint ranking.
-Suggestions for you:
-- A second output next to the 3 curated recommendation cards displaying 3 personalised, practical everyday wellbeing ideas written by Gemini in response to user mood and note.
-- Output schema: suggestions: [{ title: string (max 6 words), detail: string (max 35 words), when: 'now' | 'today' | 'this_week' }].
-- Timeframe diversity: at least one 'now' (under 5 mins) and one 'today'.
-- Distinct from the 3 curated activity cards and distinct from next_step.
-- Safe and non-clinical: everyday wellbeing ideas only; never diagnose, no medical/diet/medication advice or guarantees; if intensity is 'high', includes one suggestion about reaching out to a trusted person.
-- Validated with Zod and scanned for crisis/medical terms; falls back to templated suggestions per mood x theme (suggestions_by: 'rules') if invalid.
-- Persistent across follow-up chat: generated once during check-in and stays visible when chat refines the 3 cards; /api/chat does not return or modify them.
+=== MINDORA SYSTEM CONTEXT SPEC (PHASES 1–7) ===
+Product: Mindora — Personalized Mental Wellbeing AI Companion ("Discover what works for you.")
+Lifecycle: Before (Prepare) -> During (Support) -> After (Learn).
+Scope: Strictly non-clinical everyday coping decision support. NOT a therapist, diagnostic tool, or emergency response service.
+
+Architectural Principle:
+"The LLM understands and communicates. Mindora prioritizes, personalizes, executes, tracks, and adapts."
+
+Stack & Runtime:
+- Next.js 16.4.6 (App Router, runtime="nodejs" on SQLite API routes), React 19, TypeScript, Tailwind CSS v4 (Forest Glass UI), Zod, better-sqlite3 (`./data/mindora.db`, WAL mode, foreign keys ON), `@google/genai`, Vitest, Playwright.
+- Auth & Isolation: HMAC-SHA256 signed `HttpOnly` session cookies (`mindora_sid` -> `u_<uuid>`). Synthetic seed user (`demo-user`, `users.is_demo = 1`) strictly isolated from browser sessions. No login walls.
+
+Database Schema (`v1`–`v7` idempotent migrations tracked in `schema_migrations`):
+- `users(id, is_demo, created_at)`
+- `checkins(id, user_id, mood, note, created_at)`
+- `sessions(id, user_id, checkin_id, activity_id, started_at, completed_at, completed)`
+- `feedback(id, user_id, session_id, rating yes|a_little|no, mood, distress_before, distress_after, uncomfortable, stopped_early, helped_concern, theme, time_context, delayed_rating, delayed_at, created_at)`
+- `journal_entries(id, user_id, session_id, prompt, text, created_at)`
+- `user_preferences(user_id, saved_activity_ids, disliked_activity_ids, excluded_activity_ids, excluded_types, preferred_duration, preferred_guidance_length, followup_delay_minutes, followup_opt_in, sleep_start_hour, sleep_end_hour, night_auto_suggest, reminders_enabled, morning_brief_hour, event_reminder_minutes_before, browser_notifications_enabled, learning_reset_at, updated_at)`
+- `pending_followups(id, user_id, session_id, activity_id, due_at, dismissed, answered_at, created_at)`
+- `parked_thoughts(id, user_id, raw_concern, approved_summary, saved_context, next_step, status, sleep_window_used, created_at, updated_at)`
+- `prepare_events(id, user_id, title, event_type, event_datetime, main_concern, preparation_goal, practice_intensity, max_turns, turns_completed, turns_json, coping_card_json, post_feedback_json, status, created_at, updated_at)`
+- `reminders(id, user_id, kind, reference_id, title, action_href, due_at, status, postponed_count, created_at, updated_at)`
+
+Catalog & Decision Algorithms:
+- 36 curated activities in `src/lib/catalog/activities.json` with `mood_fit`, `relief`, `environment`, `effort_level`, `emotional_needs`, `customization_params`, and `source_reference`.
+- Safety Gate (`src/lib/safety/index.ts`): Deterministic crisis + ambiguous concern detection (NFKD, zero-width stripping, alpha-token leetspeak, elongated repeats, multi-word spaced-letter collapse), mistreatment detection (`detectPotentialMistreatment`), and non-deferrable night urgency (`isUrgentNonDeferrableConcern`). Runs BEFORE persistence or LLM calls.
+- Multi-Scenario & Priority (`src/lib/recommender/priority.ts`, `multiScenario.ts`): Extracts multiple simultaneous concerns (distinguishing active vs resolved/historical), scores `Priority = 10 × (0.35 I + 0.30 U + 0.25 F + 0.10 P)` with provisional flags and user overrides.
+- Hard Eligibility Filtering: `excludeTypes`, `excluded_activity_ids`, `uncomfortable`, `maxMinutes`, and `discreetOnly` are NEVER relaxed.
+- Personal Coping Playbook (`src/lib/playbook/learning.ts`): Single unified learning profile across immediate exercises, Thought Clarity reflections, Night Mode wind-down, and Prepare Me post-event feedback using Bayesian smoothing `(2 + SumOfRewards) / (4 + ObservationCount)` across `theme -> mood -> time -> activity -> neutral prior (0.50)`. Single feedback record per session / event prevents inflation.
+- Specialized Flows:
+  - Help Me Now (`/` -> `RecommendationsView` -> `/activity/[sessionId]` -> Feedback) keeping 3-tap start & priority details collapsed until requested.
+  - Thought Clarity & Just Listen (`/thought-clarity`, `/api/thought-clarity`): 3-turn reflection separating observations, interpretations, and uncertainties without labeling cognitive distortions or dismissing mistreatment.
+  - Night Mode & Morning Brief (`/night-mode`, `/morning-brief`): Low-stimulation dim view, blocks urgent/crisis parking, requires user approval before persisting, persistent unresolved tracking.
+  - Prepare Me (`/prepare-me`, `/api/prepare-me`): Low-risk everyday rehearsal (1–3 turns, Pause/Skip/Stop) + persistent Before/During/After Coping Cards + post-event Playbook feedback.
+  - Reminders (`/api/reminders`, `RemindersBanner`, `/playbook#reminders`): Persisted in-app schedules across all 4 sources with non-sensitive previews and optional permitted browser notifications while open.
+- Privacy & Erasure: `sanitizeForExternalAi` strips emails/phones/URLs before Gemini; `DELETE /api/data` atomically wipes SQLite user data + client `sessionStorage`.
 === END SPEC ===

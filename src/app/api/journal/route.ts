@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { saveJournalEntry } from '@/lib/db';
+import { resolveSessionUser, withSessionCookie } from '@/lib/auth/session';
 
 const journalSchema = z.object({
   sessionId: z.string().min(1, 'sessionId is required'),
@@ -11,26 +12,35 @@ const journalSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const userSession = resolveSessionUser(request);
+
   try {
     const body = await request.json();
     const result = journalSchema.safeParse(body);
 
     if (!result.success) {
-      return NextResponse.json(
-        { error: 'Invalid journal entry data', issues: result.error.issues },
-        { status: 400 }
+      return withSessionCookie(
+        NextResponse.json(
+          { error: 'Invalid journal entry data', issues: result.error.issues },
+          { status: 400 }
+        ),
+        userSession
       );
     }
 
     // Do NOT log journal text for privacy
     const { sessionId, prompt, text } = result.data;
-    const journalEntry = saveJournalEntry({ sessionId, prompt, text });
+    const journalEntry = saveJournalEntry({
+      userId: userSession.userId,
+      sessionId,
+      prompt,
+      text,
+    });
 
-    return NextResponse.json({ journalEntry });
+    return withSessionCookie(NextResponse.json({ journalEntry }), userSession);
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal Server Error' },
-      { status: 500 }
-    );
+    const msg = error instanceof Error ? error.message : 'Internal Server Error';
+    const status = msg.includes('not found') ? 404 : 500;
+    return withSessionCookie(NextResponse.json({ error: msg }, { status }), userSession);
   }
 }

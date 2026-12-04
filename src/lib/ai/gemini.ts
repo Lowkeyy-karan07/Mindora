@@ -39,6 +39,20 @@ export function resetAiTelemetry(): void {
 }
 
 /**
+ * Scrubs direct PII patterns (emails, phone numbers, URLs, long numeric identifiers)
+ * before sending any optional user text to external LLM providers.
+ */
+export function sanitizeForExternalAi(text: string): string {
+  if (!text || typeof text !== 'string') return '';
+  return text
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[redacted-email]')
+    .replace(/https?:\/\/\S+/gi, '[redacted-url]')
+    .replace(/(?:\+?\d[\d\s\-().]{6,}\d)/g, '[redacted-phone]')
+    .replace(/\b\d{7,}\b/g, '[redacted-number]')
+    .trim();
+}
+
+/**
  * Removes markdown code block fences (```json ... ``` or ``` ... ```) and trims whitespace.
  */
 export function stripCodeFences(raw: string): string {
@@ -62,7 +76,7 @@ export function extractJson(raw: string | undefined | null): string {
     return '';
   }
 
-  let cleaned = stripCodeFences(raw);
+  const cleaned = stripCodeFences(raw);
   if (!cleaned) {
     return '';
   }

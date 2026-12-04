@@ -135,15 +135,26 @@ describe('Follow-up Chat & Intent Constraints', () => {
       }
     });
 
-    it('relaxes constraints when fewer than 3 activities match', () => {
-      // Impose conflicting constraints leaving < 3 activities
-      const impossible = rankActivitiesWithConstraints('Anxious', undefined, undefined, {
-        maxMinutes: 1, // only physiological-sigh is 1 min for Anxious
-        excludeTypes: ['breathing'], // leaves 0 activities of 1 min
+    it('never relaxes mandatory constraints even when fewer than 3 activities match', () => {
+      // Max 1 minute + no breathing on Anxious leaves < 3 eligible activities (only 1 non-breathing 1m item)
+      const strictFew = rankActivitiesWithConstraints('Anxious', undefined, undefined, {
+        maxMinutes: 1,
+        excludeTypes: ['breathing'],
       });
 
-      expect(impossible.recommendations).toHaveLength(3);
-      expect(impossible.relaxationNote).toBeDefined();
+      expect(strictFew.recommendations.length).toBeGreaterThanOrEqual(1);
+      expect(strictFew.recommendations.length).toBeLessThan(3);
+      for (const rec of strictFew.recommendations) {
+        expect(rec.activity.duration_minutes).toBeLessThanOrEqual(1);
+        expect(rec.activity.type).not.toBe('breathing');
+      }
+      expect(strictFew.relaxationNote).toBeDefined();
+
+      // Excluding all types returns 0 rather than relaxing exclusions
+      const strictEmpty = rankActivitiesWithConstraints('Anxious', undefined, undefined, {
+        excludeTypes: ['breathing', 'grounding', 'journaling', 'break'],
+      });
+      expect(strictEmpty.recommendations).toHaveLength(0);
     });
   });
 

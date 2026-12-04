@@ -16,8 +16,9 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: 'Mindora — Personalized Wellbeing Coach',
-  description: 'Simple, explained, feedback-aware wellbeing activities tailored to your mood.',
+  title: 'Mindora — Discover What Works For You',
+  description:
+    'A personalized mental wellbeing companion: Prepare before stressful moments, support during them, and learn what works afterward.',
 };
 
 export default function RootLayout({
@@ -75,6 +76,12 @@ export default function RootLayout({
                 className="px-3.5 py-1.5 text-sm font-semibold text-[#a7c4b8] hover:text-[#ecfdf5] hover:bg-white/10 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
               >
                 Plan
+              </Link>
+              <Link
+                href="/playbook"
+                className="px-3.5 py-1.5 text-sm font-semibold text-[#a7c4b8] hover:text-[#ecfdf5] hover:bg-white/10 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+              >
+                Playbook
               </Link>
               <Link
                 href="/dashboard"

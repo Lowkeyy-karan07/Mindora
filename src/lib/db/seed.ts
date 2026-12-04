@@ -15,10 +15,10 @@ export function seedDatabase(customDb?: Database.Database): void {
   const dayMs = 24 * 60 * 60 * 1000;
   const hourMs = 60 * 60 * 1000;
 
-  // 1. Ensure demo-user exists
+  // 1. Ensure synthetic demo-user exists and is flagged is_demo = 1
   db.prepare(`
-    INSERT OR REPLACE INTO users (id, created_at)
-    VALUES (?, ?)
+    INSERT OR REPLACE INTO users (id, is_demo, created_at)
+    VALUES (?, 1, ?)
   `).run(DEMO_USER_ID, new Date(now - 7 * dayMs).toISOString());
 
   // 2. Demo Seed Data across 5 days

@@ -591,4 +591,16 @@ Every functional and non-functional requirement defined in this specification ma
 
 ---
 
-*End of Software Requirements Specification — Mindora v1.0.0*
+## 9. Phase 1–7 Upgrade Addendum (`Version 2.0.0`, 2026-12-04)
+
+Following baseline `v1.0.0` (`c66fd28`), Mindora was incrementally extended across Phases 1–7 while preserving all core Next.js / SQLite / 3-tap UI guarantees:
+- **FR-13 (Session Isolation & Hard Constraint Integrity):** Signed HMAC-SHA256 `HttpOnly` cookie sessions (`src/lib/auth/session.ts`), synthetic `demo-user` separation, normalized crisis/obfuscation detection (`src/lib/safety/index.ts`), PII scrubbing (`sanitizeForExternalAi`), and strict non-relaxable `excludeTypes` / `maxMinutes` pools (`tests/phase1-foundation.test.ts`).
+- **FR-14 (Multi-Scenario Ranking & Priority Scoring):** Simultaneous scenario extraction, active vs. historical separation, configurable weighted priority (`0.35 I + 0.30 U + 0.25 F + 0.10 P`), user overrides, expanded 36-activity metadata, and parameterized players (`tests/phase2-multi-scenario.test.ts`).
+- **FR-15 (Personal Coping Playbook — Bayesian Contextual Learning):** Extended optional feedback (`distress_before`, `distress_after`, `uncomfortable`, `stopped_early`), Bayesian smoothing `(2 + Sum)/(4 + N)` across `theme -> mood -> time -> activity -> 0.50` prior, `/playbook`, and export/reset controls (`tests/phase3-playbook.test.ts`).
+- **FR-16 (Thought Clarity, Just Listen, Night Mode & Morning Brief):** 3-turn structured reflection + zero-advice listening (`/thought-clarity`), dim nighttime worry parking blocked on acute danger (`/night-mode`), and persistent morning brief controls (`tests/phase4-clarity-night.test.ts`).
+- **FR-17 (Prepare Me Behavioral Rehearsal & Coping Cards):** Event creator, 1–3 turn compassionate rehearsal with Pause/Skip/Stop, safety boundaries blocking trauma/abuse confrontation, and persistent Before/During/After Coping Cards (`/prepare-me`, `tests/phase5-prepare-me.test.ts`).
+- **FR-18 (Unified Reminders, Human Support & Phase 7 Evaluation):** In-app due-time `reminders` table (`v7`, `/api/reminders`) across all 4 workflows, non-sensitive browser notification previews, immediate human support disclosure (`HumanSupportCard`), and 64-scenario benchmark verification (`tests/phase6-integration.test.ts`, [docs/EVALUATION_RESULTS.md](file:///d:/Mindora/docs/EVALUATION_RESULTS.md)).
+
+---
+
+*End of Software Requirements Specification — Mindora v2.0.0*

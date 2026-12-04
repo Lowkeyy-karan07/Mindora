@@ -3,12 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { HumanSupportCard } from './HumanSupportCard';
 import {
   ChatMessage,
   ChatResponse,
   Need,
   PlanNextItem,
   PlanNowItem,
+  PriorityOverrideValue,
   Recommendation,
   Situation,
   Understanding,
@@ -81,8 +83,12 @@ export function RecommendationsView({
       by: r.personalised_by,
     }));
 
+  const [activePlan, setActivePlan] = useState<WellbeingPlan | undefined>(plan);
   const [currentNow, setCurrentNow] = useState<PlanNowItem | undefined>(fallbackNow);
   const [currentNext, setCurrentNext] = useState<PlanNextItem[]>(fallbackNext);
+  const [priorityOverrides, setPriorityOverrides] = useState<Record<string, PriorityOverrideValue>>({});
+  const [showPriorityDetails, setShowPriorityDetails] = useState<boolean>(false);
+  const [isUpdatingPriority, setIsUpdatingPriority] = useState<boolean>(false);
   const [isRelaxed, setIsRelaxed] = useState<boolean>(constraintsRelaxed);
   const [nowDone, setNowDone] = useState<boolean>(initialNowDone);
   const [highlightCards, setHighlightCards] = useState<boolean>(false);
@@ -105,14 +111,17 @@ export function RecommendationsView({
     nextNowDone: boolean,
     updatedNow?: PlanNowItem,
     updatedNext?: PlanNextItem[],
-    relaxedFlag?: boolean
+    relaxedFlag?: boolean,
+    nextFullPlan?: WellbeingPlan
   ) => {
     try {
-      const updatedPlan: WellbeingPlan | undefined = plan
+      const basePlan = nextFullPlan || activePlan || plan;
+      const resolvedNow = updatedNow || currentNow || basePlan?.now;
+      const updatedPlan: WellbeingPlan | undefined = basePlan
         ? {
-            ...plan,
-            now: updatedNow || currentNow || plan.now,
-            next: updatedNext || currentNext || plan.next,
+            ...basePlan,
+            now: resolvedNow || basePlan.now,
+            next: updatedNext || currentNext || basePlan.next,
           }
         : undefined;
 
@@ -123,11 +132,15 @@ export function RecommendationsView({
           plan: updatedPlan,
           recommendations: updatedPlan
             ? [
-                {
-                  activity: updatedPlan.now.activity,
-                  reason: updatedPlan.now.reason,
-                  personalised_by: updatedPlan.now.by,
-                },
+                ...(updatedPlan.now
+                  ? [
+                      {
+                        activity: updatedPlan.now.activity,
+                        reason: updatedPlan.now.reason,
+                        personalised_by: updatedPlan.now.by,
+                      },
+                    ]
+                  : []),
                 ...updatedPlan.next.map((n) => ({
                   activity: n.activity,
                   reason: n.reason,
@@ -135,12 +148,12 @@ export function RecommendationsView({
                 })),
               ]
             : recommendations,
-          acknowledgement: plan?.acknowledgement || acknowledgement,
-          next_step: plan?.later?.next_step || next_step,
-          need: need || plan?.understanding?.need || understanding?.need,
-          understanding: plan?.understanding || understanding,
-          situation: plan?.situation || situation,
-          situation_by: plan?.situation_by || situation_by,
+          acknowledgement: updatedPlan?.acknowledgement || acknowledgement,
+          next_step: updatedPlan?.later?.next_step || next_step,
+          need: need || updatedPlan?.understanding?.need || understanding?.need,
+          understanding: updatedPlan?.understanding || understanding,
+          situation: updatedPlan?.situation || situation,
+          situation_by: updatedPlan?.situation_by || situation_by,
           constraintsRelaxed: relaxedFlag ?? isRelaxed,
           hasNote,
           nowDone: nextNowDone,
@@ -174,13 +187,56 @@ export function RecommendationsView({
       const sessionId = data.session?.id;
 
       if (sessionId) {
-        router.push(`/activity/${sessionId}?stage=${stage}`);
+        const chosenItem =
+          stage === 'now'
+            ? currentNow
+            : currentNext.find((n) => n.activity.id === activityId);
+        const customQuery = chosenItem?.customization
+          ? `&custom=${encodeURIComponent(JSON.stringify(chosenItem.customization))}`
+          : '';
+        router.push(`/activity/${sessionId}?stage=${stage}${customQuery}`);
       } else {
         throw new Error('Missing session identifier');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start activity');
       setStartingActivityId(null);
+    }
+  };
+
+  const handleOverridePriority = async (
+    concernId: string,
+    override: 'high' | 'medium' | 'low'
+  ) => {
+    const nextOverrides = { ...priorityOverrides, [concernId]: override };
+    setPriorityOverrides(nextOverrides);
+    setIsUpdatingPriority(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          checkinId,
+          message: `Adjust priority for ${concernId}`,
+          replan_concerns: true,
+          priority_overrides: nextOverrides,
+        }),
+      });
+      if (!res.ok) throw new Error('Could not update priority order');
+      const data = await res.json();
+      if (data.plan) {
+        setActivePlan(data.plan);
+        setCurrentNow(data.plan.now);
+        setCurrentNext(data.plan.next || []);
+        persistActivePlan(nowDone, data.plan.now, data.plan.next || [], Boolean(data.constraints_relaxed), data.plan);
+        setHighlightCards(true);
+        setTimeout(() => setHighlightCards(false), 900);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not recalculate plan');
+    } finally {
+      setIsUpdatingPriority(false);
     }
   };
 
@@ -230,6 +286,9 @@ export function RecommendationsView({
       if (data.now) {
         updatedNowState = data.now;
         setCurrentNow(data.now);
+      } else if (Array.isArray(data.recommendations) && data.recommendations.length === 0) {
+        updatedNowState = undefined;
+        setCurrentNow(undefined);
       } else if (data.recommendations && data.recommendations.length > 0) {
         updatedNowState = {
           activity: data.recommendations[0].activity,
@@ -240,7 +299,7 @@ export function RecommendationsView({
         setCurrentNow(updatedNowState);
       }
 
-      if (data.next && data.next.length > 0) {
+      if (Array.isArray(data.next)) {
         updatedNextState = data.next;
         setCurrentNext(data.next);
       } else if (data.recommendations && data.recommendations.length > 1) {
@@ -250,6 +309,9 @@ export function RecommendationsView({
           by: r.personalised_by,
         }));
         setCurrentNext(updatedNextState);
+      } else if (Array.isArray(data.recommendations) && data.recommendations.length <= 1) {
+        updatedNextState = [];
+        setCurrentNext([]);
       }
 
       const nextRelaxed = Boolean(data.constraints_relaxed || data.relaxation_note);
@@ -309,18 +371,23 @@ export function RecommendationsView({
     }
   };
 
-  const effectiveAck = plan?.acknowledgement || acknowledgement;
-  const ackSource = plan?.acknowledgement_by || currentNow?.by || 'rules';
-  const effectiveNeed = need || plan?.understanding?.need || understanding?.need;
-  const effectiveWhyOrder = plan?.why_this_order;
-  const whyOrderSource = plan?.why_this_order_by || ackSource;
-  const effectiveSituation = plan?.situation || situation;
-  const sitSource = plan?.situation_by || situation_by || 'rules';
-  const effectiveActionSteps = plan?.later?.action_steps || effectiveSituation?.action_steps || [];
-  const effectiveNextStep = plan?.later?.next_step || next_step;
-  const laterSource = plan?.later?.by || sitSource;
+  const effectivePlan = activePlan || plan;
+  const effectiveAck = effectivePlan?.acknowledgement || acknowledgement;
+  const ackSource = effectivePlan?.acknowledgement_by || currentNow?.by || 'rules';
+  const effectiveUnderstanding = effectivePlan?.understanding || understanding;
+  const effectiveNeed = need || effectiveUnderstanding?.need;
+  const effectiveWhyOrder = effectivePlan?.why_this_order;
+  const whyOrderSource = effectivePlan?.why_this_order_by || ackSource;
+  const effectiveSituation = effectivePlan?.situation || situation;
+  const sitSource = effectivePlan?.situation_by || situation_by || 'rules';
+  const effectiveActionSteps = effectivePlan?.later?.action_steps || effectiveSituation?.action_steps || [];
+  const effectiveNextStep = effectivePlan?.later?.next_step || next_step;
+  const laterSource = effectivePlan?.later?.by || sitSource;
+  const activeConcerns = effectiveUnderstanding?.concerns || [];
+  const resolvedConcerns = effectiveUnderstanding?.resolved_concerns || [];
+  const deferredConcerns = effectivePlan?.deferred_concerns || [];
   const isNoteInterpreted = Boolean(
-    hasNote && (plan?.note_interpreted ?? (ackSource === 'ai' || sitSource === 'ai'))
+    hasNote && (effectivePlan?.note_interpreted ?? (ackSource === 'ai' || sitSource === 'ai'))
   );
 
   // "Later today" done ring calculations
@@ -415,6 +482,88 @@ export function RecommendationsView({
               </span>
             </div>
           )}
+
+          {(activeConcerns.length > 0 || resolvedConcerns.length > 0) && (
+            <div className="pt-3 border-t border-white/15 space-y-2.5" data-testid="concerns-priority-summary">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-[#6ee7b7]">
+                  Recognized concerns: {activeConcerns.map((c) => c.title).join(', ') || 'None active'}
+                </span>
+                <div className="flex items-center gap-2">
+                  {isUpdatingPriority && (
+                    <span className="text-[#a7c4b8] italic">Updating plan...</span>
+                  )}
+                  <button
+                    type="button"
+                    aria-expanded={showPriorityDetails}
+                    onClick={() => setShowPriorityDetails((v) => !v)}
+                    className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[#ecfdf5] font-semibold text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+                  >
+                    {showPriorityDetails ? 'Hide priorities' : 'Show priorities & adjust'}
+                  </button>
+                </div>
+              </div>
+
+              {showPriorityDetails && (
+                <div className="space-y-2" data-testid="concerns-priority-list">
+                  {activeConcerns.map((concern) => {
+                    const score = concern.priority?.effective_score;
+                    const currentOverride = priorityOverrides[concern.id] ?? concern.priority?.user_override;
+                    return (
+                      <div
+                        key={concern.id}
+                        className="rounded-2xl bg-[#071f19]/50 border border-white/10 p-3 text-xs space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-[#ecfdf5]">{concern.title}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-white/10 text-[#a7c4b8] text-[10px] capitalize">
+                              {concern.theme.replace('_', ' ')}
+                            </span>
+                            {score !== undefined && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#a3e635]/15 text-[#a3e635] border border-[#a3e635]/30 text-[10px] font-bold">
+                                Priority {Math.round(score)}
+                                {concern.priority?.is_provisional ? ' (provisional)' : ''}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1" role="group" aria-label={`Priority override for ${concern.title}`}>
+                            {(['high', 'medium', 'low'] as const).map((level) => (
+                              <button
+                                key={level}
+                                type="button"
+                                disabled={isUpdatingPriority}
+                                onClick={() => handleOverridePriority(concern.id, level)}
+                                className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase transition-colors ${
+                                  currentOverride === level
+                                    ? 'bg-[#a3e635] text-[#0b2a22] border-[#a3e635]'
+                                    : 'bg-white/5 text-[#a7c4b8] border-white/15 hover:text-[#ecfdf5]'
+                                }`}
+                              >
+                                {level === 'medium' ? 'Med' : level}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {concern.uncertainty && (
+                          <p className="text-[11px] text-[#a7c4b8]">{concern.uncertainty}</p>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {resolvedConcerns.length > 0 && (
+                    <p className="text-[11px] text-[#a7c4b8] pt-0.5">
+                      Historical / resolved (not prioritized):{' '}
+                      {resolvedConcerns.map((c) => c.title).join(', ')}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </section>
       )}
 
@@ -467,7 +616,21 @@ export function RecommendationsView({
           role="status"
           className="px-4 py-2.5 rounded-2xl bg-amber-400/15 border border-amber-300/35 text-xs text-amber-100 text-center"
         >
-          We loosened a filter slightly so your Right now and Next options stay gentle and balanced.
+          Your active exclusions and time limits remain strictly enforced.
+        </div>
+      )}
+
+      {!currentNow && currentNext.length === 0 && (
+        <div
+          role="status"
+          className="forest-glass p-5 text-center space-y-2 border border-amber-300/35"
+        >
+          <p className="text-sm font-bold text-[#ecfdf5]">
+            No practices match all of your active filters together
+          </p>
+          <p className="text-xs text-[#a7c4b8]">
+            Mindora kept your exclusions and time limit intact. Try asking below for slightly more time or a different category.
+          </p>
         </div>
       )}
 
@@ -524,8 +687,13 @@ export function RecommendationsView({
                       <span>{typeBadge.label}</span>
                     </span>
                     <span className="text-xs font-semibold text-[#6ee7b7] bg-[#071f19]/55 border border-[#6ee7b7]/30 px-2.5 py-0.5 rounded-full">
-                      {currentNow.activity.duration_minutes} min • Quick relief
+                      {currentNow.customization?.duration_minutes ?? currentNow.activity.duration_minutes} min • Quick relief
                     </span>
+                    {currentNow.target_concern_titles && currentNow.target_concern_titles.length > 0 && (
+                      <span className="text-[11px] font-medium text-[#d5ede3] bg-white/[0.08] px-2.5 py-0.5 rounded-full">
+                        For: {currentNow.target_concern_titles[0]}
+                      </span>
+                    )}
                   </div>
 
                   {/* Progress Arc Gauge */}
@@ -650,8 +818,13 @@ export function RecommendationsView({
                           <span>{typeBadge.label}</span>
                         </span>
                         <span className="text-xs font-medium text-[#a7c4b8] bg-white/[0.08] px-2.5 py-0.5 rounded-full">
-                          {activity.duration_minutes} min
+                          {item.customization?.duration_minutes ?? activity.duration_minutes} min
                         </span>
+                        {item.target_concern_titles && item.target_concern_titles.length > 0 && (
+                          <span className="text-[11px] font-medium text-[#d5ede3] bg-white/[0.06] px-2 py-0.5 rounded-full">
+                            For: {item.target_concern_titles[0]}
+                          </span>
+                        )}
                       </div>
 
                       <span
@@ -842,6 +1015,19 @@ export function RecommendationsView({
             <p className="text-[11px] text-[#a7c4b8] text-center pt-2 border-t border-white/10">
               These are everyday coping ideas, not medical, legal or professional advice.
             </p>
+
+            {deferredConcerns.length > 0 && (
+              <div className="rounded-2xl bg-[#071f19]/55 border border-[#6ee7b7]/25 p-3.5 text-xs space-y-1">
+                <p className="font-bold text-[#6ee7b7]">
+                  Nighttime deferral option (your choice)
+                </p>
+                {deferredConcerns.map((d) => (
+                  <p key={d.concern_id} className="text-[#d5ede3]">
+                    <strong>{d.title}:</strong> {d.reason}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
 
           {effectiveNextStep && (
@@ -1011,6 +1197,21 @@ export function RecommendationsView({
           This chat only adjusts your suggestions. It isn&apos;t therapy or an emergency service.
         </p>
       </section>
+
+      {/* Optional Just Listen & Human Support access inside support experience */}
+      <div className="forest-glass p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-[#d5ede3]">
+          Prefer calm reflective listening without suggestions?
+        </span>
+        <Link
+          href="/thought-clarity?mode=just_listen"
+          className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-[#ecfdf5] font-bold"
+        >
+          Just Listen →
+        </Link>
+      </div>
+
+      <HumanSupportCard compact />
 
       <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
         <button

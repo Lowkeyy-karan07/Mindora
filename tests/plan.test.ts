@@ -91,14 +91,22 @@ describe('Ordered Plan: Pools, Coverage, Validation, Teamwork & Feedback', () =>
       expect(noBreathing.now_pool.every((a) => a.type !== 'breathing')).toBe(true);
       expect(noBreathing.next_pool.every((a) => a.type !== 'breathing')).toBe(true);
 
-      // Impossible constraints (<= 1m + exclude breathing) on Anxious forces relaxation
-      const impossible = buildPools('Anxious', [], undefined, undefined, {
+      // Conflicting mandatory constraints (<= 1m + exclude breathing + exclude journaling) on Anxious are NEVER relaxed
+      const strictZero = buildPools('Anxious', [], undefined, undefined, {
         maxMinutes: 1,
-        excludeTypes: ['breathing'],
+        excludeTypes: ['breathing', 'journaling'],
       });
-      expect(impossible.constraints_relaxed).toBe(true);
-      expect(impossible.now_pool.length).toBeGreaterThanOrEqual(1);
-      expect(impossible.next_pool.length).toBeGreaterThanOrEqual(2);
+      expect(strictZero.constraints_relaxed).toBe(false);
+      expect(strictZero.now_pool).toHaveLength(0);
+      expect(strictZero.next_pool).toHaveLength(0);
+
+      // Soft swap exclusion (excludeActivityIds) can relax cleanly without violating mandatory filters
+      const relaxSwap = buildPools('Anxious', [], undefined, undefined, {
+        maxMinutes: 1,
+        excludeActivityIds: ['physiological-sigh'],
+      });
+      expect(relaxSwap.constraints_relaxed).toBe(true);
+      expect(relaxSwap.now_pool.every((a) => a.duration_minutes <= 1)).toBe(true);
     });
 
     it('ignores themes completely in buildPools (pools depend on mood_fit, quick/relief, feedback, and constraints only)', () => {
