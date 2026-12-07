@@ -162,7 +162,14 @@ test.describe('Mindora E2E (DEMO_MODE=true)', () => {
     await expect(page.getByText('Your wellbeing and safety come first')).toBeVisible();
     await expect(page.getByText('A Trusted Person')).toBeVisible();
     await expect(page.getByText('Local Crisis Helpline')).toBeVisible();
+    await expect(page.getByRole('link', { name: '14416' })).toHaveAttribute('href', 'tel:14416');
+    await expect(page.getByRole('link', { name: '1-800-891-4416' })).toHaveAttribute('href', 'tel:18008914416');
+    await expect(page.getByRole('link', { name: '1800-599-0019' })).toHaveAttribute('href', 'tel:18005990019');
+    await expect(page.getByText(/Outside India:\s*findahelpline\.com/)).toBeVisible();
     await expect(page.getByText('Local Emergency Services')).toBeVisible();
+    await expect(page.getByText(/call 112 or go to the nearest hospital/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112');
+    await expect(page.getByText(/US & Canada/i)).toHaveCount(0);
 
     await expect(page.getByText('Your personal wellbeing plan')).not.toBeVisible();
     await expect(page.getByRole('button', { name: /Start now/i })).toHaveCount(0);

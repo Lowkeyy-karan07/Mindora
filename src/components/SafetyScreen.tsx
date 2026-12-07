@@ -47,11 +47,33 @@ export function SafetyScreen({ onBack }: SafetyScreenProps) {
             <div className="text-[#5a4632]">
               Trained listeners are available 24/7, free and confidential:
               <ul className="mt-1.5 space-y-1 list-disc list-inside text-sm text-[#2b2a22]">
-                <li><strong>US &amp; Canada:</strong> Call or text <strong>988</strong></li>
-                <li><strong>United Kingdom:</strong> Call <strong>111</strong> (NHS) or <strong>116 123</strong> (Samaritans)</li>
-                <li><strong>Australia:</strong> Call <strong>13 11 14</strong> (Lifeline)</li>
                 <li>
-                  <strong>International:</strong> Find your local helpline at{' '}
+                  <strong>Tele-MANAS:</strong>{' '}
+                  <a
+                    href="tel:14416"
+                    className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
+                  >
+                    14416
+                  </a>{' '}
+                  or{' '}
+                  <a
+                    href="tel:18008914416"
+                    className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
+                  >
+                    1-800-891-4416
+                  </a>
+                </li>
+                <li>
+                  <strong>KIRAN:</strong>{' '}
+                  <a
+                    href="tel:18005990019"
+                    className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
+                  >
+                    1800-599-0019
+                  </a>
+                </li>
+                <li>
+                  <strong>Outside India:</strong>{' '}
                   <a
                     href="https://findahelpline.com"
                     target="_blank"
@@ -59,15 +81,6 @@ export function SafetyScreen({ onBack }: SafetyScreenProps) {
                     className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
                   >
                     findahelpline.com
-                  </a>{' '}
-                  or{' '}
-                  <a
-                    href="https://www.befrienders.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
-                  >
-                    befrienders.org
                   </a>
                 </li>
               </ul>
@@ -77,8 +90,14 @@ export function SafetyScreen({ onBack }: SafetyScreenProps) {
           <div className="border-t border-[#5a4632]/20 pt-3">
             <div className="font-bold text-[#2b2a22]">Local Emergency Services</div>
             <div className="text-[#5a4632]">
-              If you feel in immediate danger of hurting yourself or someone else, please dial your
-              local emergency number (e.g. 911, 999, 112) or go to the nearest emergency room.
+              If you feel in immediate danger of hurting yourself or someone else, please call{' '}
+              <a
+                href="tel:112"
+                className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
+              >
+                112
+              </a>{' '}
+              or go to the nearest hospital.
             </div>
           </div>
         </div>
