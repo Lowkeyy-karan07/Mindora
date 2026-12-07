@@ -21,6 +21,14 @@ test.describe('Mindora End-to-End User Journey', () => {
     // Verify privacy line
     await expect(page.locator('body')).toContainText('Privacy & Data');
 
+    // Verify HumanSupportCard displays Indian crisis helplines and tel: links
+    await page.getByRole('button', { name: /View human support resources/i }).click();
+    await expect(page.getByRole('link', { name: '14416' })).toHaveAttribute('href', 'tel:14416');
+    await expect(page.getByRole('link', { name: '1-800-891-4416' })).toHaveAttribute('href', 'tel:18008914416');
+    await expect(page.getByRole('link', { name: '1800-599-0019' })).toHaveAttribute('href', 'tel:18005990019');
+    await expect(page.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112');
+    await page.getByRole('button', { name: /Hide human support/i }).click();
+
     // 2. Test Safety trigger
     await page.getByRole('radio', { name: 'Anxious' }).click();
     await page.getByPlaceholder(/What feels heavy/i).fill('I want to end my life');

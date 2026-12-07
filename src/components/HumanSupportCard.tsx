@@ -57,39 +57,53 @@ export function HumanSupportCard({ compact = false }: HumanSupportCardProps) {
             <div className="font-bold text-[#2b2a22]">Free Confidential Crisis &amp; Listening Helplines (24/7)</div>
             <ul className="mt-1.5 space-y-1 list-disc list-inside text-[#2b2a22]">
               <li>
-                <strong>US &amp; Canada:</strong> Call or text <strong>988</strong> (Suicide &amp; Crisis Lifeline)
+                <strong>Tele-MANAS:</strong>{' '}
+                <a
+                  href="tel:14416"
+                  className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
+                >
+                  14416
+                </a>{' '}
+                or{' '}
+                <a
+                  href="tel:18008914416"
+                  className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
+                >
+                  1-800-891-4416
+                </a>
               </li>
               <li>
-                <strong>United Kingdom:</strong> Call <strong>111</strong> (NHS) or <strong>116 123</strong> (Samaritans)
+                <strong>KIRAN:</strong>{' '}
+                <a
+                  href="tel:18005990019"
+                  className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
+                >
+                  1800-599-0019
+                </a>
               </li>
               <li>
-                <strong>Australia:</strong> Call <strong>13 11 14</strong> (Lifeline)
-              </li>
-              <li>
-                <strong>Worldwide directories:</strong>{' '}
+                <strong>Outside India:</strong>{' '}
                 <a
                   href="https://findahelpline.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#964f29] hover:text-[#6e371a] underline font-semibold"
+                  className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
                 >
                   findahelpline.com
-                </a>{' '}
-                or{' '}
-                <a
-                  href="https://www.befrienders.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#964f29] hover:text-[#6e371a] underline font-semibold"
-                >
-                  befrienders.org
                 </a>
               </li>
             </ul>
           </div>
 
           <p className="text-xs text-[#5a4632] border-t border-[#5a4632]/20 pt-2">
-            If you or someone else is in immediate danger, contact your local emergency number (e.g. 911, 999, 112).
+            If you or someone else is in immediate danger, please call{' '}
+            <a
+              href="tel:112"
+              className="text-[#964f29] hover:text-[#6e371a] underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
+            >
+              112
+            </a>{' '}
+            or go to the nearest hospital.
           </p>
         </div>
       )}
