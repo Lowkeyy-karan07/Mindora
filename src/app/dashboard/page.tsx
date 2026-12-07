@@ -5,53 +5,46 @@ import Link from 'next/link';
 import { DashboardData, Mood, Rating } from '@/types';
 import { RemindersBanner } from '@/components/RemindersBanner';
 import { HumanSupportCard } from '@/components/HumanSupportCard';
+import { AcornMark, MindoraLeafMark, MushroomMark } from '@/components/BotanicalMarks';
 
 const MOOD_COLORS: Record<
   Mood,
-  { badge: string; dot: string; ring: string }
+  { badge: string; textHex: string }
 > = {
   Anxious: {
-    badge: 'bg-amber-400/15 text-amber-200 border-amber-300/35',
-    dot: 'bg-amber-300',
-    ring: 'ring-amber-300',
+    badge: 'bg-[#2f2b1f] text-[#d9b43a] border-[#c9a227]/45',
+    textHex: 'text-[#d9b43a]',
   },
   Stressed: {
-    badge: 'bg-violet-400/15 text-violet-200 border-violet-300/35',
-    dot: 'bg-violet-300',
-    ring: 'ring-violet-300',
+    badge: 'bg-[#33241d] text-[#d98457] border-[#b5653a]/50',
+    textHex: 'text-[#d98457]',
   },
   Sad: {
-    badge: 'bg-sky-400/15 text-sky-200 border-sky-300/35',
-    dot: 'bg-sky-300',
-    ring: 'ring-sky-300',
+    badge: 'bg-[#222d35] text-[#8eb0c9] border-[#6f8aa0]/50',
+    textHex: 'text-[#8eb0c9]',
   },
   Overwhelmed: {
-    badge: 'bg-[#6ee7b7]/15 text-[#6ee7b7] border-[#6ee7b7]/40',
-    dot: 'bg-[#6ee7b7]',
-    ring: 'ring-[#6ee7b7]',
+    badge: 'bg-[#2b2732] text-[#b5a3ca] border-[#7a6a8a]/50',
+    textHex: 'text-[#b5a3ca]',
   },
   Okay: {
-    badge: 'bg-[#a3e635]/15 text-[#a3e635] border-[#a3e635]/40',
-    dot: 'bg-[#a3e635]',
-    ring: 'ring-[#a3e635]',
+    badge: 'bg-[#263529] text-[#8aa66b] border-[#8aa66b]/45',
+    textHex: 'text-[#8aa66b]',
   },
 };
 
-const RATING_BADGES: Record<Rating, { label: string; color: string; icon: string }> = {
+const RATING_BADGES: Record<Rating, { label: string; color: string }> = {
   yes: {
     label: 'Helpful',
-    color: 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/45',
-    icon: '🌿',
+    color: 'bg-[#2a3a2f] text-[#8aa66b] border-[#6b8f4e]/55',
   },
   a_little: {
     label: 'A little',
-    color: 'bg-amber-400/20 text-amber-200 border-amber-300/40',
-    icon: '🌤️',
+    color: 'bg-[#2f2b1f] text-[#d9b43a] border-[#c9a227]/45',
   },
   no: {
     label: 'Not helpful',
-    color: 'bg-white/10 text-[#a7c4b8] border-white/20',
-    icon: '☁️',
+    color: 'bg-[#1f2a22] text-[#b9bfa9] border-[rgba(239,232,214,0.22)]',
   },
 };
 
@@ -144,8 +137,8 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
-        <div className="w-9 h-9 border-3 border-[#6ee7b7] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
-        <p className="text-sm text-[#a7c4b8] font-medium">Loading your wellbeing history...</p>
+        <div className="w-9 h-9 border-2 border-[#8aa66b] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+        <p className="text-sm text-[#b9bfa9] font-medium">Loading your wellbeing history...</p>
       </div>
     );
   }
@@ -153,12 +146,13 @@ export default function DashboardPage() {
   if (error || !data) {
     return (
       <div className="max-w-md mx-auto my-12 p-6 forest-glass text-center space-y-4">
-        <h2 className="text-xl font-extrabold text-[#ecfdf5]">Dashboard Unavailable</h2>
-        <p className="text-sm text-[#a7c4b8]">{error || 'Could not load data'}</p>
+        <MushroomMark className="w-8 h-8 mx-auto text-[#c78d62]" />
+        <h2 className="font-display text-xl font-bold text-[#efe8d6]">Dashboard Unavailable</h2>
+        <p className="text-sm text-[#b9bfa9]">{error || 'Could not load data'}</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="px-5 py-2.5 bg-[#a3e635] text-[#0b2a22] rounded-full text-sm font-bold hover:bg-[#bef264]"
+          className="earthy-btn-primary px-5 py-2.5 text-sm"
         >
           Try Again
         </button>
@@ -180,19 +174,19 @@ export default function DashboardPage() {
   return (
     <div className="space-y-7 pb-10 mindora-page-enter">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-white/15">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#ecfdf5]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[rgba(239,232,214,0.16)]">
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#efe8d6]">
             Wellbeing Dashboard
           </h1>
-          <p className="text-sm text-[#a7c4b8]">
+          <p className="text-sm text-[#b9bfa9]">
             A quiet overview of your recent practices and check-in history.
           </p>
         </div>
 
         <Link
           href="/"
-          className="px-5 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] font-extrabold text-sm transition-colors shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+          className="earthy-btn-primary px-5 py-2.5 text-sm focus:outline-none"
         >
           + New Check-in
         </Link>
@@ -201,7 +195,7 @@ export default function DashboardPage() {
       {process.env.NODE_ENV === 'production' && (
         <div
           role="note"
-          className="p-4 rounded-[22px] bg-amber-400/15 border border-amber-300/35 text-xs sm:text-sm text-amber-100"
+          className="p-4 rounded-[10px] bg-[#2f2b1f] border border-[#c9a227]/45 text-xs sm:text-sm text-[#efe8d6]"
         >
           Storage notice: history is isolated to your browser session cookie in local server storage and may reset on ephemeral hosts. Avoid entering sensitive personal information.
         </div>
@@ -210,14 +204,14 @@ export default function DashboardPage() {
       {deleteSuccessMessage && (
         <div
           role="status"
-          className="p-4 rounded-[22px] bg-[#6ee7b7]/15 border border-[#6ee7b7]/40 text-[#ecfdf5] text-sm flex items-center justify-between gap-2"
+          className="p-4 rounded-[10px] bg-[#2a3a2f] border border-[#6b8f4e]/60 text-[#efe8d6] text-sm flex items-center justify-between gap-2"
         >
           <span>✓ {deleteSuccessMessage}</span>
           <button
             type="button"
             onClick={() => setDeleteSuccessMessage(null)}
             aria-label="Dismiss notice"
-            className="text-[#6ee7b7] hover:text-[#ecfdf5] font-bold px-2"
+            className="text-[#b9bfa9] hover:text-[#efe8d6] font-bold px-2"
           >
             ✕
           </button>
@@ -235,7 +229,7 @@ export default function DashboardPage() {
                 cy="50"
                 r={ringRadius}
                 fill="none"
-                stroke="rgba(255,255,255,0.14)"
+                stroke="rgba(239,232,214,0.14)"
                 strokeWidth="9"
               />
               <circle
@@ -243,7 +237,7 @@ export default function DashboardPage() {
                 cy="50"
                 r={ringRadius}
                 fill="none"
-                stroke="#a3e635"
+                stroke="#8aa66b"
                 strokeWidth="9"
                 strokeLinecap="round"
                 strokeDasharray={ringCircumference}
@@ -251,20 +245,20 @@ export default function DashboardPage() {
                 className="transition-all duration-500 motion-reduce:transition-none"
               />
             </svg>
-            <div className="absolute text-xl font-black text-[#ecfdf5] tabular-nums">
+            <div className="absolute text-xl font-bold text-[#efe8d6] tabular-nums">
               {stats.completionRate}%
             </div>
           </div>
 
           <div className="space-y-1">
-            <span className="text-xs font-bold text-[#6ee7b7] uppercase tracking-wider">
+            <span className="text-xs font-semibold text-[#b9bfa9] uppercase tracking-wider">
               Completion Rate
             </span>
-            <div className="text-xl sm:text-2xl font-extrabold text-[#ecfdf5]">
+            <div className="text-xl sm:text-2xl font-bold text-[#efe8d6]">
               {stats.completedSessions}{' '}
-              <span className="text-sm font-semibold text-[#a7c4b8]">completed sessions</span>
+              <span className="text-sm font-medium text-[#b9bfa9]">completed sessions</span>
             </div>
-            <p className="text-xs text-[#a7c4b8]">
+            <p className="text-xs text-[#b9bfa9]">
               {stats.totalSessions} total started • sessions finished
             </p>
           </div>
@@ -272,24 +266,24 @@ export default function DashboardPage() {
 
         {/* Mindful Minutes */}
         <div className="forest-glass p-5 flex flex-col justify-center space-y-1">
-          <span className="text-xs font-bold text-[#a7c4b8] uppercase tracking-wider">
+          <span className="text-xs font-semibold text-[#b9bfa9] uppercase tracking-wider">
             Total Time
           </span>
-          <div className="text-3xl font-black text-[#6ee7b7] tabular-nums">
+          <div className="font-display text-3xl font-bold text-[#8aa66b] tabular-nums">
             {stats.totalMinutesPracticed}m
           </div>
-          <span className="text-xs text-[#a7c4b8]">mindful minutes</span>
+          <span className="text-xs text-[#b9bfa9]">mindful minutes</span>
         </div>
 
         {/* Check-ins Logged */}
         <div className="forest-glass p-5 flex flex-col justify-center space-y-1">
-          <span className="text-xs font-bold text-[#a7c4b8] uppercase tracking-wider">
+          <span className="text-xs font-semibold text-[#b9bfa9] uppercase tracking-wider">
             Check-ins
           </span>
-          <div className="text-3xl font-black text-[#a3e635] tabular-nums">
+          <div className="font-display text-3xl font-bold text-[#c78d62] tabular-nums">
             {recentCheckins.length}
           </div>
-          <span className="text-xs text-[#a7c4b8]">total moods logged</span>
+          <span className="text-xs text-[#b9bfa9]">total moods logged</span>
         </div>
       </div>
 
@@ -297,17 +291,17 @@ export default function DashboardPage() {
       <section aria-label="Last 7 check-ins mood strip" className="forest-glass p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#ecfdf5]">
-              Recent Mood Strip (Last 7 Check-ins)
+            <h2 className="font-display text-base font-bold text-[#efe8d6]">
+              Recent mood strip (last 7 check-ins)
             </h2>
-            <p className="text-xs text-[#a7c4b8]">
+            <p className="text-xs text-[#b9bfa9]">
               Tap any coloured dot to inspect that check-in&apos;s note.
             </p>
           </div>
         </div>
 
         {last7Checkins.length === 0 ? (
-          <p className="text-xs text-[#a7c4b8] italic">
+          <p className="text-xs text-[#b9bfa9] italic">
             Log a check-in to start your 7-dot mood strip.
           </p>
         ) : (
@@ -323,18 +317,18 @@ export default function DashboardPage() {
                     aria-pressed={isSelected}
                     aria-label={`${chk.mood} check-in on ${formatDate(chk.created_at)}`}
                     onClick={() => setSelectedStripCheckinId(chk.id)}
-                    className={`group flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] ${
+                    className={`group flex flex-col items-center gap-1.5 p-2 rounded-[8px] border transition-colors focus:outline-none ${
                       isSelected
-                        ? 'bg-white/12 ring-2 ring-[#a3e635]/70'
-                        : 'hover:bg-white/[0.06]'
+                        ? 'bg-[#26352b] border-2 border-[#b5653a]'
+                        : 'border-transparent hover:bg-[#26352b]/70'
                     }`}
                   >
                     <span
-                      className={`w-5 h-5 rounded-full transition-transform motion-reduce:transform-none ${colors.dot} ${
-                        isSelected ? 'scale-125 ring-4 ring-white/20' : 'group-hover:scale-110'
-                      }`}
-                    />
-                    <span className="text-[10px] font-semibold text-[#a7c4b8]">
+                      className={`w-6 h-6 rounded-full border flex items-center justify-center ${colors.badge}`}
+                    >
+                      <MindoraLeafMark className={`w-3.5 h-3.5 ${colors.textHex}`} />
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#b9bfa9]">
                       {chk.mood.slice(0, 4)}
                     </span>
                   </button>
@@ -343,20 +337,20 @@ export default function DashboardPage() {
             </div>
 
             {selectedStripCheckin && (
-              <div className="p-4 rounded-[20px] bg-[#071f19]/60 border border-white/15 space-y-1.5">
+              <div className="earthy-paper-card p-4 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${
+                    className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
                       MOOD_COLORS[selectedStripCheckin.mood].badge
                     }`}
                   >
                     {selectedStripCheckin.mood}
                   </span>
-                  <span className="text-xs text-[#a7c4b8]">
+                  <span className="text-xs text-[#6e6b58]">
                     {formatDate(selectedStripCheckin.created_at)}
                   </span>
                 </div>
-                <p className="text-sm text-[#ecfdf5] italic">
+                <p className="text-sm text-[#2b2a22] font-display italic">
                   {selectedStripCheckin.note
                     ? `“${selectedStripCheckin.note}”`
                     : 'No written note for this check-in.'}
@@ -369,8 +363,8 @@ export default function DashboardPage() {
 
       {/* Mood Distribution Breakdown */}
       <div className="forest-glass p-5 sm:p-6 space-y-3.5">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-[#ecfdf5]">
-          Mood History Distribution
+        <h2 className="font-display text-base font-bold text-[#efe8d6]">
+          Mood history distribution
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {(Object.keys(stats.moodCounts) as Mood[]).map((mood) => {
@@ -379,10 +373,10 @@ export default function DashboardPage() {
             return (
               <div
                 key={mood}
-                className={`p-3.5 rounded-[20px] border ${colors.badge} flex flex-col items-center text-center`}
+                className={`p-3.5 rounded-[8px] border ${colors.badge} flex flex-col items-center text-center`}
               >
-                <span className="text-xs font-bold">{mood}</span>
-                <span className="text-xl font-black mt-0.5 tabular-nums">{count}</span>
+                <span className="text-xs font-semibold">{mood}</span>
+                <span className="font-display text-xl font-bold mt-0.5 tabular-nums">{count}</span>
               </div>
             );
           })}
@@ -393,16 +387,17 @@ export default function DashboardPage() {
       <div className="grid sm:grid-cols-2 gap-6">
         {/* Recent Check-ins */}
         <div className="space-y-3">
-          <h2 className="text-base font-extrabold text-[#ecfdf5] flex items-center justify-between">
-            <span>Recent Check-ins</span>
-            <span className="text-xs font-normal text-[#a7c4b8]">
+          <h2 className="font-display text-lg font-bold text-[#efe8d6] flex items-center justify-between">
+            <span>Recent check-ins</span>
+            <span className="font-sans text-xs font-normal text-[#b9bfa9]">
               {recentCheckins.length} recorded
             </span>
           </h2>
 
           {recentCheckins.length === 0 ? (
-            <div className="forest-glass p-6 border-dashed text-center text-[#a7c4b8] text-xs">
-              No check-ins yet. Take your first one today!
+            <div className="forest-glass p-6 border-dashed text-center text-[#b9bfa9] text-xs space-y-2">
+              <AcornMark className="w-7 h-7 mx-auto text-[#a7ab8f]" />
+              <p>No check-ins yet. Take your first one today!</p>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -415,16 +410,16 @@ export default function DashboardPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${colors.badge}`}
+                        className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${colors.badge}`}
                       >
                         {chk.mood}
                       </span>
-                      <span className="text-[11px] text-[#a7c4b8]">
+                      <span className="text-[11px] text-[#b9bfa9]">
                         {formatDate(chk.created_at)}
                       </span>
                     </div>
                     {chk.note && (
-                      <p className="text-xs text-[#d5ede3] line-clamp-2 italic">
+                      <p className="text-xs text-[#efe8d6]/90 line-clamp-2 italic">
                         &ldquo;{chk.note}&rdquo;
                       </p>
                     )}
@@ -437,16 +432,17 @@ export default function DashboardPage() {
 
         {/* Recent Activities & Feedback */}
         <div className="space-y-3">
-          <h2 className="text-base font-extrabold text-[#ecfdf5] flex items-center justify-between">
-            <span>Practices &amp; Feedback</span>
-            <span className="text-xs font-normal text-[#a7c4b8]">
+          <h2 className="font-display text-lg font-bold text-[#efe8d6] flex items-center justify-between">
+            <span>Practices &amp; feedback</span>
+            <span className="font-sans text-xs font-normal text-[#b9bfa9]">
               {recentSessions.length} sessions
             </span>
           </h2>
 
           {recentSessions.length === 0 ? (
-            <div className="forest-glass p-6 border-dashed text-center text-[#a7c4b8] text-xs">
-              No completed sessions yet. Start a recommended practice!
+            <div className="forest-glass p-6 border-dashed text-center text-[#b9bfa9] text-xs space-y-2">
+              <MushroomMark className="w-7 h-7 mx-auto text-[#a7ab8f]" />
+              <p>No completed sessions yet. Start a recommended practice!</p>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -461,43 +457,42 @@ export default function DashboardPage() {
                     className="forest-glass p-4 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-bold text-sm text-[#ecfdf5]">
+                      <div className="font-semibold text-sm text-[#efe8d6]">
                         {sess.activity?.title || sess.activity_id}
                       </div>
-                      <span className="text-[11px] text-[#a7c4b8]">
+                      <span className="text-[11px] text-[#b9bfa9]">
                         {formatDate(sess.completed_at || sess.started_at)}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="text-[#a7c4b8] capitalize">
+                      <span className="text-[#b9bfa9] capitalize">
                         {sess.activity?.type || 'Practice'} ({sess.activity?.duration_minutes || 2}m)
                       </span>
 
                       {feedbackBadge ? (
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold border text-[11px] ${feedbackBadge.color}`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold border text-[11px] ${feedbackBadge.color}`}
                         >
-                          <span aria-hidden="true">{feedbackBadge.icon}</span>
                           <span>{feedbackBadge.label}</span>
                         </span>
                       ) : sess.completed ? (
-                        <span className="text-[11px] text-[#a7c4b8] bg-white/10 px-2.5 py-0.5 rounded-full">
+                        <span className="text-[11px] text-[#b9bfa9] bg-[#1f2a22] border border-[rgba(239,232,214,0.16)] px-2.5 py-0.5 rounded-full">
                           Completed
                         </span>
                       ) : (
-                        <span className="text-[11px] text-amber-200 bg-amber-400/15 px-2.5 py-0.5 rounded-full">
+                        <span className="text-[11px] text-[#d9b43a] bg-[#2f2b1f] border border-[#c9a227]/40 px-2.5 py-0.5 rounded-full">
                           Incomplete
                         </span>
                       )}
                     </div>
 
                     {sess.journalEntry && (
-                      <div className="mt-1.5 p-3 rounded-2xl bg-[#071f19]/60 border border-white/12 text-xs space-y-0.5">
-                        <span className="text-[#6ee7b7] text-[10px] uppercase font-bold tracking-wider">
+                      <div className="earthy-paper-card mt-1.5 p-3 text-xs space-y-0.5">
+                        <span className="text-[#6e6b58] text-[10px] uppercase font-semibold tracking-wider">
                           Journal Note
                         </span>
-                        <p className="text-[#ecfdf5] italic">
+                        <p className="text-[#2b2a22] italic">
                           &ldquo;{sess.journalEntry.text}&rdquo;
                         </p>
                       </div>
@@ -513,18 +508,18 @@ export default function DashboardPage() {
       {/* Playbook & Contextual Helpfulness Insights (Phase 3) */}
       <section aria-label="Coping playbook insights" className="space-y-4">
         {data.playbookSummary && data.playbookSummary.pendingFollowups.length > 0 && (
-          <div className="forest-glass-strong p-4 border border-[#a3e635]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="forest-glass-strong p-4 border-[#b5653a]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs space-y-0.5">
-              <div className="font-bold text-[#a3e635]">
+              <div className="font-semibold text-[#d9b43a]">
                 Optional follow-up ready ({data.playbookSummary.pendingFollowups.length})
               </div>
-              <p className="text-[#d5ede3]">
+              <p className="text-[#efe8d6]/90">
                 You opted in to check how relief held after {data.playbookSummary.pendingFollowups[0].activity_title || 'your practice'}.
               </p>
             </div>
             <Link
               href="/playbook"
-              className="shrink-0 px-4 py-1.5 rounded-full bg-[#a3e635] text-[#0b2a22] text-xs font-extrabold hover:bg-[#bef264]"
+              className="earthy-btn-primary shrink-0 px-4 py-2 text-xs"
             >
               Respond in Playbook →
             </Link>
@@ -534,65 +529,65 @@ export default function DashboardPage() {
         <div className="forest-glass p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-extrabold text-[#ecfdf5]">
+              <h2 className="font-display text-lg font-bold text-[#efe8d6]">
                 Coping Playbook &amp; Self-Reported Outcomes
               </h2>
-              <p className="text-xs text-[#a7c4b8]">
+              <p className="text-xs text-[#b9bfa9]">
                 Recorded helpfulness counts, context patterns, and saved favorites (not clinical efficacy).
               </p>
             </div>
             <Link
               href="/playbook"
-              className="px-4 py-1.5 rounded-full bg-[#6ee7b7]/20 hover:bg-[#6ee7b7]/35 border border-[#6ee7b7]/40 text-xs font-bold text-[#ecfdf5]"
+              className="earthy-btn-secondary px-4 py-2 text-xs"
             >
               Open Playbook →
             </Link>
           </div>
 
           {!data.playbookSummary || data.playbookSummary.totalObservations === 0 ? (
-            <div className="rounded-2xl bg-[#071f19]/45 border border-white/10 p-4 text-xs text-[#a7c4b8]">
+            <div className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-4 text-xs text-[#b9bfa9]">
               No self-reported feedback observations recorded yet. Rate exercises optionally after finishing to build your personal coping playbook.
             </div>
           ) : (
             <div className="space-y-4">
               {/* Observation counts */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-                <div className="rounded-2xl bg-[#071f19]/50 border border-white/10 p-3">
-                  <div className="text-lg font-black text-[#a3e635]">
+                <div className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-3">
+                  <div className="font-display text-lg font-bold text-[#8aa66b]">
                     {data.playbookSummary.ratingCounts.yes}
                   </div>
-                  <div className="text-[11px] text-[#a7c4b8]">Helpful (Yes)</div>
+                  <div className="text-[11px] text-[#b9bfa9]">Helpful (Yes)</div>
                 </div>
-                <div className="rounded-2xl bg-[#071f19]/50 border border-white/10 p-3">
-                  <div className="text-lg font-black text-amber-200">
+                <div className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-3">
+                  <div className="font-display text-lg font-bold text-[#d9b43a]">
                     {data.playbookSummary.ratingCounts.a_little}
                   </div>
-                  <div className="text-[11px] text-[#a7c4b8]">A little</div>
+                  <div className="text-[11px] text-[#b9bfa9]">A little</div>
                 </div>
-                <div className="rounded-2xl bg-[#071f19]/50 border border-white/10 p-3">
-                  <div className="text-lg font-black text-[#ecfdf5]">
+                <div className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-3">
+                  <div className="font-display text-lg font-bold text-[#efe8d6]">
                     {data.playbookSummary.ratingCounts.no}
                   </div>
-                  <div className="text-[11px] text-[#a7c4b8]">Not helpful</div>
+                  <div className="text-[11px] text-[#b9bfa9]">Not helpful</div>
                 </div>
-                <div className="rounded-2xl bg-[#071f19]/50 border border-rose-300/20 p-3">
-                  <div className="text-lg font-black text-rose-200">
+                <div className="rounded-[8px] bg-[#1f2a22] border border-[#b5653a]/35 p-3">
+                  <div className="font-display text-lg font-bold text-[#d98457]">
                     {data.playbookSummary.ratingCounts.uncomfortable}
                   </div>
-                  <div className="text-[11px] text-[#a7c4b8]">Uncomfortable</div>
+                  <div className="text-[11px] text-[#b9bfa9]">Uncomfortable</div>
                 </div>
               </div>
 
               {/* Context-specific patterns & Saved favorites */}
               <div className="grid md:grid-cols-2 gap-4 text-xs">
                 <div className="space-y-2">
-                  <h3 className="font-bold text-[#6ee7b7]">Observed context patterns</h3>
+                  <h3 className="font-semibold text-[#c78d62]">Observed context patterns</h3>
                   {data.playbookSummary.observedPatterns.length === 0 ? (
-                    <p className="text-[#a7c4b8]">Not enough positive context observations yet.</p>
+                    <p className="text-[#b9bfa9]">Not enough positive context observations yet.</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {data.playbookSummary.observedPatterns.slice(0, 4).map((pat, i) => (
-                        <li key={i} className="rounded-xl bg-[#071f19]/45 border border-white/10 p-2.5 text-[#ecfdf5]">
+                        <li key={i} className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-2.5 text-[#efe8d6]">
                           {pat.pattern_text}
                         </li>
                       ))}
@@ -601,19 +596,19 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="font-bold text-[#6ee7b7]">
+                  <h3 className="font-semibold text-[#c78d62]">
                     Saved strategies ({data.playbookSummary.preferences.saved_activity_ids.length}) &amp; Negative flags
                   </h3>
                   {data.playbookSummary.distressMeasurements.length > 0 ? (
                     <ul className="space-y-1.5">
                       {data.playbookSummary.distressMeasurements.slice(0, 3).map((m) => (
-                        <li key={m.session_id} className="rounded-xl bg-[#071f19]/45 border border-white/10 p-2.5 text-[#ecfdf5]">
+                        <li key={m.session_id} className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-2.5 text-[#efe8d6]">
                           {m.activity_title}: Distress {m.before}/10 → {m.after}/10
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-[#a7c4b8]">
+                    <p className="text-[#b9bfa9]">
                       Optional before/after distress scores appear here only when entered. Completion alone is never counted as distress reduction.
                     </p>
                   )}
@@ -621,7 +616,7 @@ export default function DashboardPage() {
                   {data.playbookSummary.negativeExperiences.length > 0 && (
                     <div className="pt-1 space-y-1">
                       {data.playbookSummary.negativeExperiences.slice(0, 2).map((neg) => (
-                        <div key={neg.activity_id} className="rounded-xl bg-rose-500/10 border border-rose-300/25 p-2 text-rose-100">
+                        <div key={neg.activity_id} className="rounded-[8px] bg-[#33241d] border border-[#b5653a]/40 p-2 text-[#efe8d6]">
                           {neg.pattern_text}
                         </div>
                       ))}
@@ -641,16 +636,16 @@ export default function DashboardPage() {
       <HumanSupportCard />
 
       {/* Privacy & Delete Data Section */}
-      <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-0.5 text-xs text-[#a7c4b8]">
-          <p className="font-bold text-[#ecfdf5]">Privacy &amp; Data Control</p>
+      <div className="pt-6 border-t border-[rgba(239,232,214,0.16)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="space-y-0.5 text-xs text-[#b9bfa9]">
+          <p className="font-semibold text-[#efe8d6]">Privacy &amp; Data Control</p>
           <p>You can erase all your stored check-ins, sessions, and journal entries anytime.</p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowDeleteConfirm(true)}
-          className="px-4 py-2 text-xs font-bold text-rose-100 hover:text-white bg-rose-500/20 hover:bg-rose-500/40 border border-rose-300/40 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+          className="px-4 py-2 text-xs font-semibold text-[#efe8d6] bg-[#7b3121] hover:bg-[#943c29] border border-[#b5653a]/50 rounded-[7px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227]"
         >
           Delete my data
         </button>
@@ -662,13 +657,13 @@ export default function DashboardPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-dialog-title"
-          className="fixed inset-0 z-50 bg-[#041410]/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#121914]/85 flex items-center justify-center p-4"
         >
-          <div className="bg-[#0e352b] rounded-[28px] p-6 max-w-sm w-full space-y-4 shadow-2xl border border-white/20 text-[#ecfdf5]">
-            <h3 id="delete-dialog-title" className="text-lg font-extrabold text-[#ecfdf5]">
+          <div className="bg-[#26352b] rounded-[12px] p-6 max-w-sm w-full space-y-4 shadow-xl border border-[rgba(239,232,214,0.24)] text-[#efe8d6]">
+            <h3 id="delete-dialog-title" className="font-display text-lg font-bold text-[#efe8d6]">
               Erase all your data?
             </h3>
-            <p className="text-sm text-[#a7c4b8] leading-relaxed">
+            <p className="text-sm text-[#b9bfa9] leading-relaxed">
               This will permanently delete all your check-ins, completed activities, feedback, and private journal entries from this device.
             </p>
             <div className="flex gap-2.5 pt-2">
@@ -676,7 +671,7 @@ export default function DashboardPage() {
                 type="button"
                 disabled={deleting}
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 py-2.5 px-4 rounded-full border border-white/20 bg-white/10 text-[#ecfdf5] font-semibold text-sm hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+                className="earthy-btn-secondary flex-1 py-2.5 px-4 text-sm"
               >
                 Cancel
               </button>
@@ -684,7 +679,7 @@ export default function DashboardPage() {
                 type="button"
                 disabled={deleting}
                 onClick={handleDeleteAllData}
-                className="flex-1 py-2.5 px-4 rounded-full bg-rose-500 text-white font-bold text-sm hover:bg-rose-600 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                className="flex-1 py-2.5 px-4 rounded-[8px] bg-[#8c3825] text-[#efe8d6] font-semibold text-sm hover:bg-[#a6442e] border border-[#c78d62]/30 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227]"
               >
                 {deleting ? 'Erasing...' : 'Delete Everything'}
               </button>

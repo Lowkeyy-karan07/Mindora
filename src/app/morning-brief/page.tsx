@@ -7,19 +7,19 @@ import { ParkedThought, ParkedThoughtStatus } from '@/types';
 const STATUS_STYLES: Record<ParkedThoughtStatus, { label: string; cls: string }> = {
   parked: {
     label: 'Parked',
-    cls: 'bg-[#6ee7b7]/15 text-[#6ee7b7] border-[#6ee7b7]/35',
+    cls: 'bg-[#2a3a2f] text-[#8aa66b] border-[#6b8f4e]/45',
   },
   revisited: {
     label: 'Revisited',
-    cls: 'bg-sky-400/15 text-sky-200 border-sky-300/35',
+    cls: 'bg-[#222d35] text-[#8eb0c9] border-[#6f8aa0]/45',
   },
   deferred: {
     label: 'Deferred',
-    cls: 'bg-amber-400/15 text-amber-200 border-amber-300/35',
+    cls: 'bg-[#2f2b1f] text-[#d9b43a] border-[#c9a227]/45',
   },
   resolved: {
     label: 'Resolved',
-    cls: 'bg-[#a3e635]/20 text-[#a3e635] border-[#a3e635]/40',
+    cls: 'bg-[#263529] text-[#a7ab8f] border-[#8aa66b]/45',
   },
 };
 
@@ -86,12 +86,12 @@ export default function MorningBriefPage() {
 
   return (
     <div className="space-y-6 pb-10 mindora-page-enter">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/15">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#ecfdf5]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[rgba(239,232,214,0.16)]">
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#efe8d6]">
             Morning Brief
           </h1>
-          <p className="text-sm text-[#a7c4b8]">
+          <p className="text-sm text-[#b9bfa9]">
             Parked concerns from Night Mode—stays open until you choose how to resolve or handle each item.
           </p>
         </div>
@@ -99,34 +99,34 @@ export default function MorningBriefPage() {
         <div className="flex gap-2">
           <Link
             href="/night-mode"
-            className="px-4 py-2 rounded-full border border-white/20 bg-white/10 text-xs font-bold text-[#ecfdf5]"
+            className="earthy-btn-secondary px-4 py-2 text-xs"
           >
             Night Mode
           </Link>
           <Link
             href="/"
-            className="px-4 py-2 rounded-full bg-[#a3e635] text-[#0b2a22] text-xs font-extrabold"
+            className="earthy-btn-primary px-4 py-2 text-xs"
           >
             + Check In
           </Link>
         </div>
       </div>
 
-      <p className="text-xs text-[#a7c4b8] forest-glass p-3.5 border border-white/10">
+      <p className="text-xs text-[#b9bfa9] forest-glass p-3.5">
         Thought Parking supports calm nighttime offloading, not clinical insomnia treatment. Mindora never automatically marks your concerns as resolved.
       </p>
 
       {error && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-500/20 border border-rose-300/40 text-xs text-rose-100">
+        <div role="alert" className="p-3 rounded-[8px] bg-[#3b211b] border border-[#b5653a]/50 text-xs text-[#efe8d6]">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="p-6 text-center text-sm text-[#a7c4b8]">Loading parked thoughts...</div>
+        <div className="p-6 text-center text-sm text-[#b9bfa9]">Loading parked thoughts...</div>
       ) : items.length === 0 ? (
-        <div className="forest-glass p-6 text-center space-y-2 text-sm text-[#a7c4b8]">
-          <p className="font-bold text-[#ecfdf5]">No parked concerns right now</p>
+        <div className="forest-glass p-6 text-center space-y-2 text-sm text-[#b9bfa9]">
+          <p className="font-display font-bold text-[#efe8d6]">No parked concerns right now</p>
           <p className="text-xs">
             When you park nonurgent thoughts in Night Mode, your approved summary and next steps appear here.
           </p>
@@ -139,36 +139,36 @@ export default function MorningBriefPage() {
             return (
               <article
                 key={item.id}
-                className="forest-glass p-5 space-y-3 border border-white/15"
+                className="forest-glass p-5 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${st.cls}`}>
+                  <span className={`text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full border ${st.cls}`}>
                     {st.label}
                   </span>
-                  <span className="text-[11px] text-[#a7c4b8]">
+                  <span className="text-[11px] text-[#b9bfa9]">
                     {new Date(item.created_at).toLocaleString()}
                   </span>
                 </div>
 
-                <h2 className="text-base font-extrabold text-[#ecfdf5]">
+                <h2 className="font-display text-base font-bold text-[#efe8d6]">
                   {item.approved_summary}
                 </h2>
 
                 {item.raw_concern !== item.approved_summary && (
-                  <p className="text-xs text-[#a7c4b8]">
+                  <p className="text-xs text-[#b9bfa9]">
                     <strong>Original note:</strong> {item.raw_concern}
                   </p>
                 )}
 
                 {item.saved_context && (
-                  <p className="text-xs text-[#d5ede3]">
+                  <p className="text-xs text-[#efe8d6]/85">
                     <strong>Saved context:</strong> {item.saved_context}
                   </p>
                 )}
 
                 {item.next_step && (
-                  <div className="rounded-xl bg-[#071f19]/55 border border-[#6ee7b7]/25 p-3 text-xs text-[#d5ede3]">
-                    <strong className="text-[#6ee7b7]">Optional morning step:</strong> {item.next_step}
+                  <div className="earthy-paper-card p-3 text-xs text-[#2b2a22]">
+                    <strong className="text-[#4a6235]">Optional morning step:</strong> {item.next_step}
                   </div>
                 )}
 
@@ -177,7 +177,7 @@ export default function MorningBriefPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => updateStatus(item.id, 'revisited')}
-                    className="px-3 py-1 rounded-full bg-sky-400/15 hover:bg-sky-400/25 border border-sky-300/35 text-sky-100 font-semibold"
+                    className="px-3 py-1 rounded-[6px] bg-[#222d35] hover:bg-[#2a3842] border border-[#6f8aa0]/45 text-[#8eb0c9] font-semibold"
                   >
                     Revisit
                   </button>
@@ -185,7 +185,7 @@ export default function MorningBriefPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => updateStatus(item.id, 'deferred')}
-                    className="px-3 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/35 text-amber-100 font-semibold"
+                    className="px-3 py-1 rounded-[6px] bg-[#2f2b1f] hover:bg-[#3a3525] border border-[#c9a227]/45 text-[#d9b43a] font-semibold"
                   >
                     Defer
                   </button>
@@ -193,7 +193,7 @@ export default function MorningBriefPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => updateStatus(item.id, 'resolved')}
-                    className="px-3 py-1 rounded-full bg-[#a3e635]/20 hover:bg-[#a3e635]/35 border border-[#a3e635]/40 text-[#a3e635] font-bold"
+                    className="px-3 py-1 rounded-[6px] bg-[#2a3a2f] hover:bg-[#334639] border border-[#6b8f4e]/55 text-[#8aa66b] font-semibold"
                   >
                     Resolve
                   </button>
@@ -201,7 +201,7 @@ export default function MorningBriefPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleDelete(item.id)}
-                    className="px-3 py-1 rounded-full bg-rose-500/15 hover:bg-rose-500/30 border border-rose-300/35 text-rose-100 font-semibold ml-auto"
+                    className="px-3 py-1 rounded-[6px] bg-[#3b211b] hover:bg-[#4e2a22] border border-[#b5653a]/45 text-[#efe8d6] font-semibold ml-auto"
                   >
                     Delete
                   </button>

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { RemindersPayload } from '@/types';
+import { AcornMark } from './BotanicalMarks';
 
 const NOTIFIED_IDS_KEY = 'mindora_notified_reminder_ids';
 
@@ -20,7 +21,6 @@ export function RemindersBanner() {
         if (cancelled) return;
         setPayload(data);
 
-        // Optional non-sensitive browser notification ONLY while app is open & explicitly granted
         if (
           data.preferences?.reminders_enabled &&
           data.preferences?.browser_notifications_enabled &&
@@ -103,18 +103,18 @@ export function RemindersBanner() {
   return (
     <section
       aria-label="In-app reminders"
-      className="forest-glass p-4 sm:p-5 space-y-2.5 border border-[#6ee7b7]/30"
+      className="bg-[#26352b] border-[1.5px] border-[#8aa66b]/45 rounded-[8px] p-4 sm:p-5 space-y-2.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#6ee7b7]">
-          <span aria-hidden="true">🔔</span>
+        <div className="flex items-center gap-2 text-xs font-bold text-[#8aa66b]">
+          <AcornMark className="w-4 h-4 shrink-0" />
           <span>
             Gentle Reminders ({payload.due_count > 0 ? `${payload.due_count} due` : `${payload.reminders.length} scheduled`})
           </span>
         </div>
         <Link
           href="/playbook#reminders"
-          className="text-[11px] font-semibold text-[#a7c4b8] hover:text-[#a3e635] underline"
+          className="text-xs font-semibold text-[#b9bfa9] hover:text-[#efe8d6] underline"
         >
           Configure reminders
         </Link>
@@ -124,18 +124,18 @@ export function RemindersBanner() {
         {visibleReminders.map((rem) => (
           <div
             key={rem.id}
-            className="rounded-2xl bg-[#071f19]/55 border border-white/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+            className="rounded-[6px] bg-[#1f2a22] border border-[rgba(239,232,214,0.16)] p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
           >
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#ecfdf5] flex items-center gap-1.5">
+              <div className="font-semibold text-[#efe8d6] flex items-center gap-1.5">
                 {rem.is_due && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#a3e635]/20 text-[#a3e635] text-[10px] font-bold">
+                  <span className="px-1.5 py-0.5 rounded-[3px] bg-[#c9a227]/25 text-[#d9b43a] border border-[#c9a227]/45 text-[10px] font-bold">
                     Due
                   </span>
                 )}
                 <span>{rem.title}</span>
               </div>
-              <div className="text-[11px] text-[#a7c4b8]">
+              <div className="text-[11px] text-[#b9bfa9]">
                 Scheduled: {new Date(rem.due_at).toLocaleString()}
               </div>
             </div>
@@ -143,7 +143,7 @@ export function RemindersBanner() {
             <div className="flex flex-wrap items-center gap-1.5">
               <Link
                 href={rem.action_href}
-                className="px-2.5 py-1 rounded-full bg-[#a3e635] text-[#0b2a22] font-bold text-[11px]"
+                className="earthy-btn-primary px-2.5 py-1 text-xs font-bold"
               >
                 Open
               </Link>
@@ -151,7 +151,7 @@ export function RemindersBanner() {
                 type="button"
                 disabled={busyId === rem.id}
                 onClick={() => handleAction('postpone', rem.id, 30)}
-                className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[#ecfdf5] text-[11px] font-semibold"
+                className="earthy-btn-secondary px-2.5 py-1 text-xs font-semibold"
               >
                 +30m
               </button>
@@ -159,7 +159,7 @@ export function RemindersBanner() {
                 type="button"
                 disabled={busyId === rem.id}
                 onClick={() => handleAction('dismiss', rem.id)}
-                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/15 text-[#a7c4b8] text-[11px]"
+                className="text-xs text-[#b9bfa9] hover:text-[#efe8d6] underline px-1.5"
               >
                 Dismiss
               </button>
@@ -168,7 +168,7 @@ export function RemindersBanner() {
                 disabled={busyId === rem.id}
                 onClick={() => handleDelete(rem.id)}
                 aria-label={`Delete reminder ${rem.title}`}
-                className="px-2 py-1 rounded-full bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 text-[11px]"
+                className="text-xs text-[#d98457] hover:text-[#efe8d6] underline px-1.5"
               >
                 Delete
               </button>

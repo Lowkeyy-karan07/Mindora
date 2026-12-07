@@ -269,63 +269,63 @@ export default function PrepareMePage() {
   return (
     <div className="space-y-6 pb-12 mindora-page-enter">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/15">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#ecfdf5]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[rgba(239,232,214,0.16)]">
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#efe8d6]">
             Prepare Me
           </h1>
-          <p className="text-sm text-[#a7c4b8]">
+          <p className="text-sm text-[#b9bfa9]">
             Gentle, bounded rehearsal and Before / During / After coping cards for upcoming everyday events.
           </p>
         </div>
 
         <Link
           href="/"
-          className="px-4 py-2 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-bold text-[#ecfdf5] self-start"
+          className="earthy-btn-secondary px-4 py-2 text-xs self-start"
         >
           ← Back to Check-in
         </Link>
       </div>
 
       {/* Safety boundary disclosure */}
-      <div className="forest-glass p-4 border border-[#6ee7b7]/25 text-xs text-[#d5ede3] leading-relaxed">
+      <div className="forest-glass p-4 border border-[rgba(239,232,214,0.16)] text-xs text-[#efe8d6]/85 leading-relaxed">
         Prepare Me is for everyday low-risk events (exams, interviews, talks, work discussions). It does not predict how others will react, provide clinical trauma treatment, or encourage hostile confrontation.
       </div>
 
       {blockedReason && (
-        <div role="alert" className="rounded-2xl bg-rose-500/20 border border-rose-300/40 p-4 text-xs text-rose-100 space-y-2">
+        <div role="alert" className="rounded-[10px] bg-[#3b211b] border border-[#b5653a]/55 p-4 text-xs text-[#efe8d6] space-y-2">
           <div className="font-bold">Outside safe rehearsal scope</div>
           <p>{blockedReason}</p>
         </div>
       )}
 
       {error && (
-        <div role="alert" className="rounded-xl bg-rose-500/20 border border-rose-300/40 p-3 text-xs text-rose-100">
+        <div role="alert" className="rounded-[8px] bg-[#3b211b] border border-[#b5653a]/55 p-3 text-xs text-[#efe8d6]">
           {error}
         </div>
       )}
 
       {/* Guided Rehearsal Active Session */}
       {activeEvent && (
-        <section aria-label="Guided rehearsal" className="forest-glass-strong p-5 sm:p-6 space-y-4 border border-[#a3e635]/40">
+        <section aria-label="Guided rehearsal" className="forest-glass-strong p-5 sm:p-6 space-y-4 border-[#b5653a]/55">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#6ee7b7]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#c78d62]">
                 Guided practice • {activeEvent.practice_intensity} intensity
               </span>
-              <h2 className="text-lg font-extrabold text-[#ecfdf5]">{activeEvent.title}</h2>
+              <h2 className="font-display text-lg font-bold text-[#efe8d6]">{activeEvent.title}</h2>
             </div>
-            <span className="text-xs font-semibold text-[#a7c4b8]">
+            <span className="text-xs font-semibold text-[#b9bfa9]">
               Turn {Math.min(activeEvent.turns_completed + 1, activeEvent.max_turns)} of {activeEvent.max_turns}
             </span>
           </div>
 
           {activeEvent.turns.map((turn) => (
-            <div key={turn.turn_number} className="rounded-2xl bg-[#071f19]/55 border border-white/12 p-4 space-y-2 text-xs">
-              <div className="text-[#a7c4b8]"><strong>Turn {turn.turn_number} prompt:</strong> {turn.scenario_prompt}</div>
-              <div className="text-[#ecfdf5]"><strong>Your practice:</strong> {turn.user_practice_response}</div>
-              <div className="rounded-xl bg-[#6ee7b7]/10 border border-[#6ee7b7]/25 p-3 space-y-1 text-[#d5ede3]">
-                <p><strong className="text-[#a3e635]">Compassionate note:</strong> {turn.compassionate_feedback}</p>
+            <div key={turn.turn_number} className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-4 space-y-2 text-xs">
+              <div className="text-[#b9bfa9]"><strong>Turn {turn.turn_number} prompt:</strong> {turn.scenario_prompt}</div>
+              <div className="text-[#efe8d6]"><strong>Your practice:</strong> {turn.user_practice_response}</div>
+              <div className="earthy-paper-card p-3 space-y-1 text-[#2b2a22]">
+                <p><strong className="text-[#7a3f20]">Compassionate note:</strong> {turn.compassionate_feedback}</p>
                 <p><strong>Regulation:</strong> {turn.regulation_tip}</p>
                 <p><strong>Communication:</strong> {turn.communication_tip}</p>
                 <p><strong>Next step:</strong> {turn.next_step}</p>
@@ -335,8 +335,8 @@ export default function PrepareMePage() {
 
           {activeEvent.turns_completed < activeEvent.max_turns && currentPrompt ? (
             <form onSubmit={handlePracticeSubmit} autoComplete="off" className="space-y-3">
-              <div className="rounded-2xl bg-[#071f19]/70 border border-[#6ee7b7]/35 p-4 text-sm text-[#ecfdf5]">
-                <strong className="block text-xs text-[#6ee7b7] mb-1">Simulated Situation:</strong>
+              <div className="earthy-paper-card p-4 text-sm text-[#2b2a22]">
+                <strong className="block text-xs text-[#7a3f20] mb-1">Simulated Situation:</strong>
                 {currentPrompt}
               </div>
 
@@ -351,7 +351,7 @@ export default function PrepareMePage() {
                 value={practiceResponse}
                 onChange={(e) => setPracticeResponse(e.target.value)}
                 placeholder="Type how you might pause or respond calmly..."
-                className="w-full px-3.5 py-2.5 rounded-2xl border border-white/15 bg-[#071f19]/60 text-sm text-[#ecfdf5] focus:outline-none focus:ring-2 focus:ring-[#a3e635]"
+                className="earthy-paper-input w-full px-3.5 py-2.5 text-sm"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -360,7 +360,7 @@ export default function PrepareMePage() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleSessionControl('pause')}
-                    className="px-3.5 py-1.5 rounded-full border border-white/20 bg-white/10 text-xs font-semibold text-[#ecfdf5]"
+                    className="earthy-btn-secondary px-3.5 py-1.5 text-xs"
                   >
                     Pause
                   </button>
@@ -368,7 +368,7 @@ export default function PrepareMePage() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleSessionControl('skip')}
-                    className="px-3.5 py-1.5 rounded-full border border-white/20 bg-white/10 text-xs font-semibold text-[#ecfdf5]"
+                    className="earthy-btn-secondary px-3.5 py-1.5 text-xs"
                   >
                     Skip Turn
                   </button>
@@ -376,7 +376,7 @@ export default function PrepareMePage() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleSessionControl('stop')}
-                    className="px-3.5 py-1.5 rounded-full border border-rose-300/35 bg-rose-500/15 text-xs font-bold text-rose-100"
+                    className="px-3.5 py-1.5 rounded-[7px] border border-[#b5653a]/60 bg-[#3b211b] text-xs font-semibold text-[#efe8d6]"
                   >
                     Stop
                   </button>
@@ -385,7 +385,7 @@ export default function PrepareMePage() {
                 <button
                   type="submit"
                   disabled={!practiceResponse.trim() || busy}
-                  className="px-5 py-2 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] font-extrabold text-xs sm:text-sm disabled:opacity-45"
+                  className="earthy-btn-primary px-5 py-2 text-xs sm:text-sm disabled:opacity-45"
                 >
                   {busy ? 'Reflecting...' : 'Practice Response →'}
                 </button>
@@ -393,13 +393,13 @@ export default function PrepareMePage() {
             </form>
           ) : (
             <div className="flex justify-between items-center text-xs pt-2">
-              <span className="text-[#a3e635] font-bold">
+              <span className="text-[#8aa66b] font-semibold">
                 Practice complete — your coping card is saved below.
               </span>
               <button
                 type="button"
                 onClick={() => setActiveEventId(null)}
-                className="px-4 py-1.5 rounded-full bg-white/10 text-[#ecfdf5] font-bold"
+                className="earthy-btn-secondary px-4 py-1.5 text-xs"
               >
                 Close Practice
               </button>
@@ -410,11 +410,11 @@ export default function PrepareMePage() {
 
       {/* Lightweight Event Creator */}
       <form onSubmit={handleCreateEvent} autoComplete="off" className="forest-glass p-5 sm:p-6 space-y-4">
-        <h2 className="text-lg font-extrabold text-[#ecfdf5]">Prepare for an upcoming event</h2>
+        <h2 className="font-display text-lg font-bold text-[#efe8d6]">Prepare for an upcoming event</h2>
 
         <div className="grid sm:grid-cols-2 gap-3 text-xs">
           <label className="space-y-1 block">
-            <span className="font-bold text-[#ecfdf5] block">Event title *</span>
+            <span className="font-semibold text-[#efe8d6] block">Event title *</span>
             <input
               type="text"
               required
@@ -423,16 +423,16 @@ export default function PrepareMePage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Biology Thesis Viva"
-              className="w-full px-3 py-2 rounded-xl bg-[#071f19]/60 border border-white/15 text-sm text-[#ecfdf5]"
+              className="w-full px-3 py-2 rounded-[7px] bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-sm text-[#efe8d6] placeholder:text-[#b9bfa9]/60"
             />
           </label>
 
           <label className="space-y-1 block">
-            <span className="font-bold text-[#ecfdf5] block">Event type</span>
+            <span className="font-semibold text-[#efe8d6] block">Event type</span>
             <select
               value={eventType}
               onChange={(e) => setEventType(e.target.value as PrepareEventType)}
-              className="w-full px-3 py-2 rounded-xl bg-[#071f19]/80 border border-white/15 text-sm text-[#ecfdf5]"
+              className="w-full px-3 py-2 rounded-[7px] bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-sm text-[#efe8d6]"
             >
               {PREPARE_EVENT_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -445,7 +445,7 @@ export default function PrepareMePage() {
 
         <div className="grid sm:grid-cols-2 gap-3 text-xs">
           <label className="space-y-1 block">
-            <span className="font-bold text-[#ecfdf5] block">Main concern *</span>
+            <span className="font-semibold text-[#efe8d6] block">Main concern *</span>
             <input
               type="text"
               required
@@ -454,12 +454,12 @@ export default function PrepareMePage() {
               value={mainConcern}
               onChange={(e) => setMainConcern(e.target.value)}
               placeholder="e.g., Panicking if asked a question I cannot answer"
-              className="w-full px-3 py-2 rounded-xl bg-[#071f19]/60 border border-white/15 text-sm text-[#ecfdf5]"
+              className="w-full px-3 py-2 rounded-[7px] bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-sm text-[#efe8d6] placeholder:text-[#b9bfa9]/60"
             />
           </label>
 
           <label className="space-y-1 block">
-            <span className="font-bold text-[#ecfdf5] block">Preparation goal *</span>
+            <span className="font-semibold text-[#efe8d6] block">Preparation goal *</span>
             <input
               type="text"
               required
@@ -468,14 +468,14 @@ export default function PrepareMePage() {
               value={preparationGoal}
               onChange={(e) => setPreparationGoal(e.target.value)}
               placeholder="e.g., Stay calm, pause before answering honestly"
-              className="w-full px-3 py-2 rounded-xl bg-[#071f19]/60 border border-white/15 text-sm text-[#ecfdf5]"
+              className="w-full px-3 py-2 rounded-[7px] bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-sm text-[#efe8d6] placeholder:text-[#b9bfa9]/60"
             />
           </label>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-3 text-xs">
           <label className="space-y-1 block">
-            <span className="text-[#a7c4b8] block">Date &amp; time (optional)</span>
+            <span className="text-[#b9bfa9] block">Date &amp; time (optional)</span>
             <input
               type="text"
               autoComplete="off"
@@ -483,16 +483,16 @@ export default function PrepareMePage() {
               value={eventDatetime}
               onChange={(e) => setEventDatetime(e.target.value)}
               placeholder="e.g., Tomorrow 10:00 AM"
-              className="w-full px-3 py-2 rounded-xl bg-[#071f19]/60 border border-white/15 text-xs text-[#ecfdf5]"
+              className="w-full px-3 py-2 rounded-[7px] bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-xs text-[#efe8d6] placeholder:text-[#b9bfa9]/60"
             />
           </label>
 
           <label className="space-y-1 block">
-            <span className="text-[#a7c4b8] block">Practice intensity</span>
+            <span className="text-[#b9bfa9] block">Practice intensity</span>
             <select
               value={intensity}
               onChange={(e) => setIntensity(e.target.value as PracticeIntensity)}
-              className="w-full px-3 py-2 rounded-xl bg-[#071f19]/80 border border-white/15 text-xs text-[#ecfdf5]"
+              className="w-full px-3 py-2 rounded-[7px] bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-xs text-[#efe8d6]"
             >
               <option value="gentle">Gentle (slow &amp; grounding-first)</option>
               <option value="moderate">Moderate (realistic follow-up)</option>
@@ -501,11 +501,11 @@ export default function PrepareMePage() {
 
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 block">
-              <span className="text-[#a7c4b8] block">Max turns</span>
+              <span className="text-[#b9bfa9] block">Max turns</span>
               <select
                 value={maxTurns}
                 onChange={(e) => setMaxTurns(Number(e.target.value))}
-                className="w-full px-2.5 py-2 rounded-xl bg-[#071f19]/80 border border-white/15 text-xs text-[#ecfdf5]"
+                className="w-full px-2.5 py-2 rounded-[7px] bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-xs text-[#efe8d6]"
               >
                 <option value={1}>1 turn</option>
                 <option value={2}>2 turns</option>
@@ -513,7 +513,7 @@ export default function PrepareMePage() {
               </select>
             </label>
             <label className="space-y-1 block">
-              <span className="text-[#a7c4b8] block">Time cap (m)</span>
+              <span className="text-[#b9bfa9] block">Time cap (m)</span>
               <input
                 type="number"
                 min={1}
@@ -521,7 +521,7 @@ export default function PrepareMePage() {
                 value={availableMinutes}
                 onChange={(e) => setAvailableMinutes(e.target.value)}
                 placeholder="Any"
-                className="w-full px-2.5 py-2 rounded-xl bg-[#071f19]/60 border border-white/15 text-xs text-[#ecfdf5]"
+                className="w-full px-2.5 py-2 rounded-[7px] bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-xs text-[#efe8d6] placeholder:text-[#b9bfa9]/60"
               />
             </label>
           </div>
@@ -530,7 +530,7 @@ export default function PrepareMePage() {
         <button
           type="submit"
           disabled={!title.trim() || !mainConcern.trim() || !preparationGoal.trim() || busy}
-          className="px-6 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] font-extrabold text-sm disabled:opacity-45"
+          className="earthy-btn-primary px-6 py-2.5 text-sm disabled:opacity-45"
         >
           {busy ? 'Creating...' : 'Create Event & Start Practice →'}
         </button>
@@ -538,32 +538,32 @@ export default function PrepareMePage() {
 
       {/* Saved Coping Cards & Event History */}
       <section aria-label="Saved preparation events" className="space-y-4">
-        <h2 className="text-lg font-extrabold text-[#ecfdf5]">
+        <h2 className="font-display text-lg font-bold text-[#efe8d6]">
           Your Saved Events &amp; Before / During / After Cards
         </h2>
 
         {loading ? (
-          <p className="text-sm text-[#a7c4b8]">Loading your events...</p>
+          <p className="text-sm text-[#b9bfa9]">Loading your events...</p>
         ) : events.length === 0 ? (
-          <div className="forest-glass p-5 text-xs text-[#a7c4b8]">
+          <div className="forest-glass p-5 text-xs text-[#b9bfa9]">
             No upcoming events created yet. Create one above to practice and save a persistent coping card.
           </div>
         ) : (
           <div className="space-y-4">
             {events.map((ev) => (
-              <article key={ev.id} className="forest-glass p-5 space-y-4 border border-white/15">
+              <article key={ev.id} className="forest-glass p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-extrabold text-[#ecfdf5]">{ev.title}</h3>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-[#d5ede3]">
+                      <h3 className="font-display text-base font-bold text-[#efe8d6]">{ev.title}</h3>
+                      <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-[#1f2a22] border border-[rgba(239,232,214,0.2)] text-[#efe8d6]/85">
                         {EVENT_TYPE_LABELS[ev.event_type]}
                       </span>
                       {ev.event_datetime && (
-                        <span className="text-[11px] text-[#6ee7b7]">{ev.event_datetime}</span>
+                        <span className="text-[11px] text-[#8aa66b]">{ev.event_datetime}</span>
                       )}
                     </div>
-                    <p className="text-xs text-[#a7c4b8] mt-0.5">
+                    <p className="text-xs text-[#b9bfa9] mt-0.5">
                       Goal: {ev.preparation_goal}
                     </p>
                   </div>
@@ -579,7 +579,7 @@ export default function PrepareMePage() {
                               'Picture the moment approaching cleanly. Practice your steady opening.'
                           );
                         }}
-                        className="px-3 py-1 rounded-full bg-[#6ee7b7]/20 text-[#6ee7b7] border border-[#6ee7b7]/35 font-bold"
+                        className="earthy-btn-secondary px-3 py-1 text-xs"
                       >
                         Resume Practice
                       </button>
@@ -587,7 +587,7 @@ export default function PrepareMePage() {
                     <button
                       type="button"
                       onClick={() => handleDeleteEvent(ev.id)}
-                      className="text-xs text-rose-200 underline"
+                      className="text-xs text-[#c78d62] hover:text-[#efe8d6] underline"
                     >
                       Delete
                     </button>
@@ -597,35 +597,35 @@ export default function PrepareMePage() {
                 {/* Persistent Before / During / After Coping Card */}
                 {ev.coping_card && (
                   <div className="grid sm:grid-cols-3 gap-3 text-xs">
-                    <div className="rounded-2xl bg-[#071f19]/60 border border-[#6ee7b7]/30 p-3.5 space-y-2">
-                      <div className="font-bold uppercase text-[#6ee7b7] text-[10px]">Before</div>
-                      <div className="font-bold text-[#ecfdf5]">
+                    <div className="earthy-paper-card p-3.5 space-y-2">
+                      <div className="font-bold uppercase text-[#7a3f20] text-[10px]">Before</div>
+                      <div className="font-bold text-[#2b2a22]">
                         {ev.coping_card.before_activity_title || 'Quiet Personal Pause'}
                       </div>
-                      <p className="text-[#d5ede3]">{ev.coping_card.before_reason}</p>
+                      <p className="text-[#4a483a]">{ev.coping_card.before_reason}</p>
                       {ev.coping_card.before_activity_id && (
                         <button
                           type="button"
                           onClick={() =>
                             handleStartBeforeActivity(ev.coping_card!.before_activity_id!)
                           }
-                          className="px-3 py-1 rounded-full bg-[#a3e635] text-[#0b2a22] font-extrabold text-[11px]"
+                          className="earthy-btn-primary px-3 py-1 text-[11px]"
                         >
                           Start ({ev.coping_card.before_duration_minutes ?? 2}m) →
                         </button>
                       )}
                     </div>
 
-                    <div className="rounded-2xl bg-[#071f19]/60 border border-white/15 p-3.5 space-y-1.5">
-                      <div className="font-bold uppercase text-[#a3e635] text-[10px]">During</div>
-                      <p className="text-[#ecfdf5] leading-relaxed">
+                    <div className="rounded-[9px] bg-[#1f2a22] border border-[rgba(239,232,214,0.16)] p-3.5 space-y-1.5">
+                      <div className="font-semibold uppercase text-[#8aa66b] text-[10px]">During</div>
+                      <p className="text-[#efe8d6] leading-relaxed">
                         {ev.coping_card.during_reminder}
                       </p>
                     </div>
 
-                    <div className="rounded-2xl bg-[#071f19]/60 border border-white/15 p-3.5 space-y-1.5">
-                      <div className="font-bold uppercase text-sky-200 text-[10px]">After</div>
-                      <p className="text-[#ecfdf5] leading-relaxed">
+                    <div className="rounded-[9px] bg-[#1f2a22] border border-[rgba(239,232,214,0.16)] p-3.5 space-y-1.5">
+                      <div className="font-semibold uppercase text-[#8eb0c9] text-[10px]">After</div>
+                      <p className="text-[#efe8d6] leading-relaxed">
                         {ev.coping_card.after_followup}
                       </p>
                     </div>
@@ -634,7 +634,7 @@ export default function PrepareMePage() {
 
                 {/* Post-event follow-up */}
                 {ev.post_feedback ? (
-                  <div className="rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/30 p-3 text-xs text-[#d5ede3]">
+                  <div className="rounded-[8px] bg-[#2a3a2f] border border-[#6b8f4e]/45 p-3 text-xs text-[#efe8d6]">
                     <strong>Post-event reflection saved:</strong> Rated{' '}
                     <span className="capitalize">{ev.post_feedback.useful_rating.replace('_', ' ')}</span>
                     {ev.post_feedback.change_next_time
@@ -642,22 +642,22 @@ export default function PrepareMePage() {
                       : ''}
                   </div>
                 ) : (
-                  <details className="rounded-2xl bg-[#071f19]/40 border border-white/10 p-3 text-xs">
-                    <summary className="cursor-pointer font-bold text-[#6ee7b7]">
+                  <details className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-3 text-xs">
+                    <summary className="cursor-pointer font-semibold text-[#c78d62]">
                       After the event: record optional follow-up
                     </summary>
                     <div className="mt-3 space-y-2.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[#a7c4b8]">Did preparation feel useful?</span>
+                        <span className="text-[#b9bfa9]">Did preparation feel useful?</span>
                         {(['yes', 'a_little', 'no'] as Rating[]).map((r) => (
                           <button
                             key={r}
                             type="button"
                             onClick={() => setPostRatings((prev) => ({ ...prev, [ev.id]: r }))}
-                            className={`px-2.5 py-0.5 rounded-full border font-semibold capitalize ${
+                            className={`px-2.5 py-0.5 rounded-[5px] border font-semibold capitalize ${
                               (postRatings[ev.id] || 'yes') === r
-                                ? 'bg-[#a3e635] text-[#0b2a22] border-[#a3e635]'
-                                : 'bg-white/5 text-[#ecfdf5] border-white/15'
+                                ? 'bg-[#964f29] text-[#efe8d6] border-[#b5653a]'
+                                : 'bg-[#26352b] text-[#efe8d6] border-[rgba(239,232,214,0.16)]'
                             }`}
                           >
                             {r === 'a_little' ? 'A little' : r}
@@ -674,10 +674,10 @@ export default function PrepareMePage() {
                           setPostChanges((prev) => ({ ...prev, [ev.id]: e.target.value }))
                         }
                         placeholder="What would you adjust next time? (optional)"
-                        className="w-full px-3 py-1.5 rounded-xl bg-[#0b2a22] border border-white/15 text-[#ecfdf5]"
+                        className="w-full px-3 py-1.5 rounded-[7px] bg-[#26352b] border border-[rgba(239,232,214,0.18)] text-[#efe8d6]"
                       />
 
-                      <label className="flex items-center gap-2 text-[#ecfdf5]">
+                      <label className="flex items-center gap-2 text-[#efe8d6]">
                         <input
                           type="checkbox"
                           checked={Boolean(postUncomfortable[ev.id])}
@@ -695,7 +695,7 @@ export default function PrepareMePage() {
                         type="button"
                         disabled={busy}
                         onClick={() => handlePostFeedback(ev)}
-                        className="px-4 py-1.5 rounded-full bg-[#6ee7b7] text-[#0b2a22] font-extrabold"
+                        className="earthy-btn-primary px-4 py-1.5 text-xs"
                       >
                         Save Post-Event Follow-Up
                       </button>

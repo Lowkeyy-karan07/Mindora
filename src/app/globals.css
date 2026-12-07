@@ -1,64 +1,192 @@
 @import "tailwindcss";
 
 :root {
-  --forest-bg-start: #0b2a22;
-  --forest-bg-mid: #0f3b2f;
-  --forest-bg-end: #134e3a;
-  --glass-surface: rgba(255, 255, 255, 0.08);
-  --glass-surface-strong: rgba(255, 255, 255, 0.12);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --accent-lime: #a3e635;
-  --accent-mint: #6ee7b7;
-  --text-primary: #ecfdf5;
-  --text-muted: #a7c4b8;
+  /* Core Earthy Forest Palette */
+  --spruce-bg: #1f2a22;
+  --moss-panel: #2a3a2f;
+  --card-dark: #26352b;
+  --paper-cream: #f1ead8;
+  --paper-cream-alt: #e9e0ca;
+  --ink-bark: #2b2a22;
+  --ink-bark-muted: #5a4632;
+
+  /* Typography & Dividers on Dark */
+  --text-cream: #efe8d6;
+  --text-muted-dark: #b9bfa9;
+  --divider-dark: rgba(239, 232, 214, 0.14);
+  --border-dark: rgba(239, 232, 214, 0.2);
+
+  /* Accents */
+  --accent-moss: #6b8f4e;
+  --accent-fern: #8aa66b;
+  --accent-clay: #b5653a;
+  --accent-clay-btn: #964f29;
+  --accent-clay-hover: #a8592f;
+  --accent-mustard: #c9a227;
+  --accent-bark: #5a4632;
+
+  /* Muted Earthy Mood Colours */
+  --mood-anxious: #c9a227;
+  --mood-stressed: #c97a4f;
+  --mood-sad: #8eb0c9;
+  --mood-overwhelmed: #a996bd;
+  --mood-okay: #8aa66b;
+
+  /* Legacy alias safety so secondary utilities map cleanly */
+  --forest-bg-start: var(--spruce-bg);
+  --text-primary: var(--text-cream);
+  --text-muted: var(--text-muted-dark);
 }
 
 @theme inline {
-  --color-background: var(--forest-bg-start);
-  --color-foreground: var(--text-primary);
-  --font-sans: var(--font-nunito), ui-rounded, system-ui, -apple-system, sans-serif;
+  --color-background: var(--spruce-bg);
+  --color-foreground: var(--text-cream);
+  --font-sans: var(--font-sans-earthy), "Source Sans 3", system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-serif-earthy), "Lora", Georgia, serif;
+}
+
+/* Subtle organic linen/paper grain SVG (tiny inline URI, ~5% opacity) */
+:root {
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
 }
 
 html {
   min-height: 100%;
-  background-color: #0b2a22;
+  background-color: var(--spruce-bg);
+  font-size: 16px;
 }
 
 body {
   min-height: 100%;
-  background-color: #0b2a22;
-  background-image: linear-gradient(
-    160deg,
-    var(--forest-bg-start) 0%,
-    var(--forest-bg-mid) 48%,
-    var(--forest-bg-end) 100%
-  );
-  color: var(--text-primary);
-  font-family: var(--font-nunito), ui-rounded, system-ui, -apple-system, sans-serif;
+  background-color: var(--spruce-bg);
+  background-image: var(--paper-grain);
+  color: var(--text-cream);
+  font-family: var(--font-sans-earthy), "Source Sans 3", system-ui, -apple-system, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
 }
 
-/* Soft glass panels matching deep forest canopy direction */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-serif-earthy), "Lora", Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
+/* Handcrafted Matte Surfaces (no glassmorphism, no backdrop-blur, no glows) */
 .forest-glass {
-  background: var(--glass-surface);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--glass-border);
-  border-radius: 28px;
+  background-color: var(--moss-panel);
+  background-image: var(--paper-grain);
+  border: 1.5px solid var(--border-dark);
+  border-radius: 10px 12px 9px 11px;
 }
 
 .forest-glass-strong {
-  background: var(--glass-surface-strong);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 28px;
+  background-color: var(--card-dark);
+  background-image: var(--paper-grain);
+  border: 1.5px solid rgba(239, 232, 214, 0.26);
+  border-radius: 8px 12px 10px 12px;
 }
 
-/* Night Mode low-stimulation dim surface reusing Forest Glass palette */
+/* Cream Paper Card with Bark-Brown Top Edge */
+.earthy-paper-card {
+  background-color: var(--paper-cream);
+  background-image: var(--paper-grain);
+  color: var(--ink-bark);
+  border: 1.5px solid rgba(90, 70, 50, 0.35);
+  border-top: 3.5px solid var(--accent-bark);
+  border-radius: 6px 11px 8px 12px;
+}
+
+/* Index-card stacked matte style for Next items */
+.earthy-index-tile {
+  background-color: var(--card-dark);
+  background-image: var(--paper-grain);
+  border: 1.5px solid rgba(239, 232, 214, 0.22);
+  border-top: 3px solid var(--accent-fern);
+  border-radius: 6px 10px 6px 10px;
+}
+
+/* Lined cream paper surface for Later Today action checklist */
+.earthy-lined-paper {
+  background-color: var(--paper-cream);
+  background-image: linear-gradient(
+      to bottom,
+      transparent 31px,
+      rgba(90, 70, 50, 0.13) 32px
+    ),
+    var(--paper-grain);
+  background-size: 100% 32px, 160px 160px;
+  color: var(--ink-bark);
+  border: 1.5px solid rgba(90, 70, 50, 0.36);
+  border-radius: 8px 10px 12px 6px;
+}
+
+/* Clay Primary Button (WCAG AA contrast >= 4.9:1 with cream text) */
+.earthy-btn-primary {
+  background-color: var(--accent-clay-btn);
+  color: var(--text-cream);
+  border: 1.5px solid #6e371a;
+  border-radius: 7px;
+  transition: background-color 140ms ease, transform 90ms ease;
+}
+
+.earthy-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-clay-hover);
+}
+
+.earthy-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.earthy-btn-primary:focus-visible {
+  outline: 2px solid var(--accent-mustard);
+  outline-offset: 2px;
+}
+
+.earthy-btn-secondary {
+  background-color: #202d24;
+  color: var(--text-cream);
+  border: 1.5px solid rgba(239, 232, 214, 0.28);
+  border-radius: 7px;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.earthy-btn-secondary:hover:not(:disabled) {
+  background-color: #314337;
+  border-color: rgba(239, 232, 214, 0.45);
+}
+
+.earthy-btn-secondary:focus-visible {
+  outline: 2px solid var(--accent-mustard);
+  outline-offset: 2px;
+}
+
+/* Cream Paper Text Field */
+.earthy-paper-input {
+  background-color: var(--paper-cream);
+  color: var(--ink-bark);
+  border: 1.5px solid rgba(90, 70, 50, 0.38);
+  border-radius: 6px 8px 7px 9px;
+}
+
+.earthy-paper-input::placeholder {
+  color: var(--ink-bark-muted);
+  font-family: var(--font-serif-earthy), "Lora", Georgia, serif;
+  font-style: italic;
+}
+
+.earthy-paper-input:focus {
+  outline: 2px solid var(--accent-mustard);
+  outline-offset: 2px;
+}
+
+/* Night Mode low-stimulation matte dark spruce */
 .mindora-night-dim {
-  background: rgba(4, 14, 11, 0.92);
-  border: 1px solid rgba(167, 196, 184, 0.16);
-  border-radius: 26px;
+  background-color: #151d17;
+  border: 1.5px solid rgba(185, 191, 169, 0.22);
+  border-radius: 8px;
 }
 
 .mindora-night-dim *,
@@ -70,47 +198,14 @@ body {
 @keyframes mindoraPageEnter {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .mindora-page-enter {
-  animation: mindoraPageEnter 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes mindoraOrbPulse {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(110, 231, 183, 0.26), 0 0 28px rgba(163, 230, 53, 0.16);
-  }
-  50% {
-    transform: scale(1.06);
-    box-shadow: 0 0 0 14px rgba(110, 231, 183, 0), 0 0 38px rgba(163, 230, 53, 0.28);
-  }
-}
-
-.mindora-orb-pulse {
-  animation: mindoraOrbPulse 5s ease-in-out infinite;
-}
-
-@keyframes mindoraRipple {
-  0% {
-    transform: scale(0.35);
-    opacity: 0.6;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-
-.mindora-ripple {
-  animation: mindoraRipple 0.65s ease-out forwards;
+  animation: mindoraPageEnter 0.25s ease-out both;
 }
 
 @keyframes mindoraGentleBounce {
@@ -119,12 +214,12 @@ body {
     transform: translateY(0);
   }
   40% {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
   }
 }
 
 .mindora-bounce-once {
-  animation: mindoraGentleBounce 0.4s ease-out;
+  animation: mindoraGentleBounce 0.3s ease-out;
 }
 
 /* Hide mobile scrollbar cleanly on horizontal snap strip */
@@ -136,93 +231,75 @@ body {
   scrollbar-width: none;
 }
 
-/* Interactive Forest Glass Background Keyframes */
-@keyframes forestRaySway {
-  0%,
-  100% {
-    transform: translateX(-4%) rotate(-22deg);
-  }
-  50% {
-    transform: translateX(8%) rotate(-10deg);
-  }
-}
-
-.forest-ray-sway {
-  animation: forestRaySway 14s ease-in-out infinite;
-}
-
+/* Earthy Forest Ambient Falling Leaves, Mist & Pollen Keyframes */
 @keyframes forestMistDrift {
   0%,
   100% {
-    transform: translate3d(-6%, 0, 0) scale(1);
-    opacity: 0.45;
+    transform: translate3d(-4%, 0, 0);
+    opacity: 0.22;
   }
   50% {
-    transform: translate3d(6%, -10px, 0) scale(1.06);
-    opacity: 0.72;
+    transform: translate3d(4%, -4px, 0);
+    opacity: 0.36;
   }
 }
 
 .forest-mist-drift {
-  animation: forestMistDrift 22s ease-in-out infinite;
+  animation: forestMistDrift 28s ease-in-out infinite;
 }
 
 .forest-mist-drift-reverse {
-  animation: forestMistDrift 28s ease-in-out infinite reverse;
+  animation: forestMistDrift 34s ease-in-out infinite reverse;
 }
 
-@keyframes forestLeafDrift {
+@keyframes forestLeafFall {
   0% {
-    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
   }
   50% {
-    transform: translate3d(var(--leaf-sway, 20px), 50vh, 0) rotate(140deg);
+    transform: translate3d(var(--leaf-sway, 18px), 48vh, 0) rotate(130deg);
   }
   100% {
-    transform: translate3d(calc(var(--leaf-sway, 20px) * -0.5), 112vh, 0) rotate(280deg);
+    transform: translate3d(calc(var(--leaf-sway, 18px) * -0.4), 110vh, 0) rotate(250deg);
   }
 }
 
 .forest-leaf-drift {
-  animation-name: forestLeafDrift;
+  animation-name: forestLeafFall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
 
-@keyframes forestFireflyFloat {
+@keyframes forestPollenFloat {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(0.85);
-    opacity: 0.2;
+    transform: translate3d(0, 0, 0);
+    opacity: 0.14;
   }
-  40% {
-    transform: translate3d(14px, -18px, 0) scale(1.25);
-    opacity: 0.85;
-  }
-  75% {
-    transform: translate3d(-10px, -8px, 0) scale(1);
-    opacity: 0.45;
+  50% {
+    transform: translate3d(10px, -14px, 0);
+    opacity: 0.34;
   }
 }
 
-.forest-firefly-float {
-  animation-name: forestFireflyFloat;
+.forest-pollen-float {
+  animation-name: forestPollenFloat;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
 
+/* Pause ambient animations when browser tab is hidden */
+[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .mindora-page-enter {
-    animation: none;
-  }
-  .mindora-orb-pulse,
-  .mindora-ripple,
+  .mindora-page-enter,
   .mindora-bounce-once,
-  .forest-ray-sway,
   .forest-mist-drift,
   .forest-mist-drift-reverse,
   .forest-leaf-drift,
-  .forest-firefly-float {
+  .forest-pollen-float {
     animation: none !important;
   }
 }

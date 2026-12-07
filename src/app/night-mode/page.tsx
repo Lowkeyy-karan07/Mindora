@@ -167,27 +167,27 @@ export default function NightModePage() {
   return (
     <div className="mindora-night-dim p-5 sm:p-7 space-y-5 max-w-xl mx-auto">
       {/* Minimal Header + Easy Exit */}
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-[rgba(239,232,214,0.14)]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#d5ede3]">Night Mode</h1>
-          <p className="text-xs text-[#a7c4b8]">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-[#efe8d6]">Night Mode</h1>
+          <p className="text-xs text-[#b9bfa9]">
             Dim, low-stimulation space for nonurgent nighttime worries.
           </p>
         </div>
         <Link
           href="/"
-          className="px-3.5 py-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-bold text-[#d5ede3]"
+          className="earthy-btn-secondary px-3.5 py-1.5 text-xs"
         >
           Exit Night Mode
         </Link>
       </div>
 
-      <p className="text-[11px] text-[#a7c4b8]">
+      <p className="text-[11px] text-[#b9bfa9]">
         Thought Parking helps organize nonurgent worries for tomorrow. It does not treat insomnia or clinical sleep conditions.
       </p>
 
       {urgentNotice && (
-        <div role="alert" className="rounded-2xl bg-rose-500/20 border border-rose-300/40 p-4 text-xs text-rose-100 space-y-2">
+        <div role="alert" className="rounded-[10px] bg-[#3b211b] border border-[#b5653a]/55 p-4 text-xs text-[#efe8d6] space-y-2">
           <div className="font-bold">Urgent / Safety Notice</div>
           <p>{urgentNotice}</p>
           <p>Reach out to a trusted person or local urgent support services rather than parking this for morning.</p>
@@ -195,7 +195,7 @@ export default function NightModePage() {
       )}
 
       {error && (
-        <div role="alert" className="rounded-xl bg-rose-500/20 border border-rose-300/40 p-3 text-xs text-rose-100">
+        <div role="alert" className="rounded-[8px] bg-[#3b211b] border border-[#b5653a]/55 p-3 text-xs text-[#efe8d6]">
           {error}
         </div>
       )}
@@ -203,7 +203,7 @@ export default function NightModePage() {
       {/* Step 1: Enter nonurgent concern */}
       {step === 'input' && (
         <form onSubmit={handleExtractConcern} autoComplete="off" className="space-y-4">
-          <label htmlFor="night-concern-input" className="block text-sm font-semibold text-[#ecfdf5]">
+          <label htmlFor="night-concern-input" className="block text-sm font-semibold text-[#efe8d6]">
             What is keeping your mind busy tonight?
           </label>
           <textarea
@@ -215,14 +215,14 @@ export default function NightModePage() {
             value={concern}
             onChange={(e) => setConcern(e.target.value)}
             placeholder="One or two short lines (e.g., Nervous about tomorrow's presentation)..."
-            className="w-full px-3.5 py-2.5 rounded-2xl border border-white/15 bg-[#020806]/80 text-sm text-[#ecfdf5] placeholder:text-[#a7c4b8]/60 focus:outline-none focus:ring-2 focus:ring-[#6ee7b7]"
+            className="w-full px-3.5 py-2.5 rounded-[9px] border border-[rgba(239,232,214,0.18)] bg-[#141c17] text-sm text-[#efe8d6] placeholder:text-[#b9bfa9]/65 focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setShowSchedule((s) => !s)}
-              className="text-xs text-[#a7c4b8] underline"
+              className="text-xs text-[#b9bfa9] hover:text-[#efe8d6] underline"
             >
               {showSchedule ? 'Hide sleep schedule' : 'Sleep schedule preferences'}
             </button>
@@ -230,15 +230,15 @@ export default function NightModePage() {
             <button
               type="submit"
               disabled={!concern.trim() || loading}
-              className="px-5 py-2 rounded-full bg-[#6ee7b7]/25 hover:bg-[#6ee7b7]/40 border border-[#6ee7b7]/45 text-xs font-bold text-[#ecfdf5] disabled:opacity-40"
+              className="earthy-btn-primary px-5 py-2 text-xs disabled:opacity-40"
             >
               {loading ? 'Preparing...' : 'Continue →'}
             </button>
           </div>
 
           {showSchedule && (
-            <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 text-xs space-y-2.5 text-[#d5ede3]">
-              <div className="font-bold">Optional sleep schedule (auto-suggest only)</div>
+            <div className="rounded-[9px] bg-[#141c17] border border-[rgba(239,232,214,0.14)] p-3.5 text-xs space-y-2.5 text-[#efe8d6]">
+              <div className="font-semibold">Optional sleep schedule (auto-suggest only)</div>
               <div className="flex flex-wrap gap-3 items-center">
                 <label className="flex items-center gap-1.5">
                   <span>Start hour:</span>
@@ -248,7 +248,7 @@ export default function NightModePage() {
                     max={23}
                     value={sleepStart}
                     onChange={(e) => setSleepStart(Number(e.target.value))}
-                    className="w-16 px-2 py-1 rounded bg-[#020806] border border-white/20 text-[#ecfdf5]"
+                    className="w-16 px-2 py-1 rounded-[5px] bg-[#1f2a22] border border-[rgba(239,232,214,0.22)] text-[#efe8d6]"
                   />
                 </label>
                 <label className="flex items-center gap-1.5">
@@ -259,7 +259,7 @@ export default function NightModePage() {
                     max={23}
                     value={sleepEnd}
                     onChange={(e) => setSleepEnd(Number(e.target.value))}
-                    className="w-16 px-2 py-1 rounded bg-[#020806] border border-white/20 text-[#ecfdf5]"
+                    className="w-16 px-2 py-1 rounded-[5px] bg-[#1f2a22] border border-[rgba(239,232,214,0.22)] text-[#efe8d6]"
                   />
                 </label>
               </div>
@@ -274,7 +274,7 @@ export default function NightModePage() {
               <button
                 type="button"
                 onClick={handleSaveSchedule}
-                className="px-3.5 py-1 rounded-full bg-[#6ee7b7]/20 border border-[#6ee7b7]/35 font-bold"
+                className="earthy-btn-secondary px-3.5 py-1.5 text-xs"
               >
                 Save schedule
               </button>
@@ -287,7 +287,7 @@ export default function NightModePage() {
       {step === 'review' && prep && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <label htmlFor="night-approved-summary" className="block text-xs font-bold text-[#6ee7b7]">
+            <label htmlFor="night-approved-summary" className="block text-xs font-semibold text-[#c78d62]">
               Review &amp; edit summary before parking ({prep.by === 'ai' ? 'AI draft' : 'Manual draft'})
             </label>
             <textarea
@@ -296,12 +296,12 @@ export default function NightModePage() {
               maxLength={400}
               value={editableSummary}
               onChange={(e) => setEditableSummary(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#020806]/80 border border-white/15 text-sm text-[#ecfdf5]"
+              className="w-full px-3 py-2 rounded-[8px] bg-[#141c17] border border-[rgba(239,232,214,0.18)] text-sm text-[#efe8d6]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="night-next-step" className="block text-xs text-[#a7c4b8]">
+            <label htmlFor="night-next-step" className="block text-xs text-[#b9bfa9]">
               Optional manageable morning step
             </label>
             <input
@@ -311,7 +311,7 @@ export default function NightModePage() {
               maxLength={260}
               value={editableNextStep}
               onChange={(e) => setEditableNextStep(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#020806]/80 border border-white/15 text-xs text-[#ecfdf5]"
+              className="w-full px-3 py-2 rounded-[8px] bg-[#141c17] border border-[rgba(239,232,214,0.18)] text-xs text-[#efe8d6]"
             />
           </div>
 
@@ -320,7 +320,7 @@ export default function NightModePage() {
               type="button"
               disabled={!editableSummary.trim() || loading}
               onClick={handleParkThought}
-              className="px-5 py-2 rounded-full bg-[#6ee7b7] text-[#041410] font-extrabold text-xs"
+              className="earthy-btn-primary px-5 py-2 text-xs"
             >
               Approve &amp; Park for Morning
             </button>
@@ -330,7 +330,7 @@ export default function NightModePage() {
                 setParkedSaved(false);
                 setStep('done');
               }}
-              className="px-4 py-2 rounded-full border border-white/15 bg-white/5 text-xs text-[#d5ede3]"
+              className="earthy-btn-secondary px-4 py-2 text-xs"
             >
               Skip saving &amp; wind down
             </button>
@@ -341,30 +341,30 @@ export default function NightModePage() {
       {/* Step 3: Conclude calmly with one short quiet wind-down option */}
       {step === 'done' && prep && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-white/[0.04] border border-white/15 p-4 text-xs text-[#d5ede3] space-y-1">
-            <div className="font-bold text-[#ecfdf5]">
+          <div className="rounded-[9px] bg-[#141c17] border border-[rgba(239,232,214,0.16)] p-4 text-xs text-[#efe8d6] space-y-1">
+            <div className="font-semibold text-[#efe8d6]">
               {parkedSaved ? 'Safely parked for your Morning Brief.' : 'Set down for tonight.'}
             </div>
-            <p className="text-[#a7c4b8]">
+            <p className="text-[#b9bfa9]">
               No more screen planning needed tonight. Rest gently.
             </p>
           </div>
 
           {prep.wind_down_activity && (
-            <div className="rounded-2xl bg-white/[0.05] border border-white/15 p-4 space-y-2.5">
-              <div className="text-xs font-bold text-[#6ee7b7]">
+            <div className="rounded-[9px] bg-[#1f2a22] border border-[rgba(239,232,214,0.18)] p-4 space-y-2.5">
+              <div className="text-xs font-semibold text-[#8aa66b]">
                 Optional quiet wind-down ({prep.wind_down_activity.duration_minutes} min)
               </div>
-              <div className="text-base font-extrabold text-[#ecfdf5]">
+              <div className="font-display text-base font-bold text-[#efe8d6]">
                 {prep.wind_down_activity.title}
               </div>
               {prep.wind_down_reason && (
-                <p className="text-xs text-[#a7c4b8]">{prep.wind_down_reason}</p>
+                <p className="text-xs text-[#b9bfa9]">{prep.wind_down_reason}</p>
               )}
               <button
                 type="button"
                 onClick={handleStartWindDown}
-                className="px-4 py-2 rounded-full bg-[#6ee7b7]/25 hover:bg-[#6ee7b7]/40 border border-[#6ee7b7]/40 text-xs font-bold text-[#ecfdf5]"
+                className="earthy-btn-secondary px-4 py-2 text-xs"
               >
                 Start quiet practice →
               </button>
@@ -372,10 +372,10 @@ export default function NightModePage() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
-            <Link href="/morning-brief" className="text-[#a7c4b8] underline">
+            <Link href="/morning-brief" className="text-[#b9bfa9] hover:text-[#efe8d6] underline">
               View Morning Brief
             </Link>
-            <Link href="/" className="text-[#d5ede3] font-bold">
+            <Link href="/" className="text-[#efe8d6] font-semibold">
               Done for tonight
             </Link>
           </div>

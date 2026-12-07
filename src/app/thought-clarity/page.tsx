@@ -140,19 +140,19 @@ export default function ThoughtClarityPage() {
   return (
     <div className="space-y-6 pb-10 mindora-page-enter">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/15">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#ecfdf5]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[rgba(239,232,214,0.16)]">
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#efe8d6]">
             Thought Clarity
           </h1>
-          <p className="text-sm text-[#a7c4b8]">
+          <p className="text-sm text-[#b9bfa9]">
             Untangle heavy thoughts gently—separating what happened from what feels uncertain.
           </p>
         </div>
 
         <Link
           href="/"
-          className="px-4 py-2 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-bold text-[#ecfdf5] self-start"
+          className="earthy-btn-secondary px-4 py-2 text-xs self-start"
         >
           ← Back to Check-in
         </Link>
@@ -161,10 +161,10 @@ export default function ThoughtClarityPage() {
       {/* Mode Selector: Thought Clarity vs Just Listen */}
       <div className="forest-glass p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#6ee7b7]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#b9bfa9]">
             Choose how Mindora responds
           </span>
-          <span className="text-xs text-[#a7c4b8]">
+          <span className="text-xs text-[#b9bfa9]">
             Turn {turnCount} of {MAX_TURNS} max
           </span>
         </div>
@@ -175,13 +175,13 @@ export default function ThoughtClarityPage() {
             role="radio"
             aria-checked={mode === 'thought_clarity'}
             onClick={() => setMode('thought_clarity')}
-            className={`p-3.5 rounded-2xl border text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] ${
+            className={`p-3.5 rounded-[8px] text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${
               mode === 'thought_clarity'
-                ? 'bg-[#6ee7b7]/20 border-[#6ee7b7] text-[#ecfdf5]'
-                : 'bg-white/5 border-white/15 text-[#a7c4b8] hover:text-[#ecfdf5]'
+                ? 'bg-[#26352b] border-2 border-[#b5653a] text-[#efe8d6]'
+                : 'bg-[#1f2a22] border border-[rgba(239,232,214,0.16)] text-[#b9bfa9] hover:text-[#efe8d6]'
             }`}
           >
-            <div className="font-extrabold text-sm text-[#ecfdf5]">Thought Clarity</div>
+            <div className="font-display font-bold text-sm text-[#efe8d6]">Thought Clarity</div>
             <div className="text-xs mt-0.5">
               Organizes observation, interpretation, uncertainties, and optional next step.
             </div>
@@ -192,13 +192,13 @@ export default function ThoughtClarityPage() {
             role="radio"
             aria-checked={mode === 'just_listen'}
             onClick={() => setMode('just_listen')}
-            className={`p-3.5 rounded-2xl border text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] ${
+            className={`p-3.5 rounded-[8px] text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${
               mode === 'just_listen'
-                ? 'bg-[#6ee7b7]/20 border-[#6ee7b7] text-[#ecfdf5]'
-                : 'bg-white/5 border-white/15 text-[#a7c4b8] hover:text-[#ecfdf5]'
+                ? 'bg-[#26352b] border-2 border-[#b5653a] text-[#efe8d6]'
+                : 'bg-[#1f2a22] border border-[rgba(239,232,214,0.16)] text-[#b9bfa9] hover:text-[#efe8d6]'
             }`}
           >
-            <div className="font-extrabold text-sm text-[#ecfdf5]">Just Listen</div>
+            <div className="font-display font-bold text-sm text-[#efe8d6]">Just Listen</div>
             <div className="text-xs mt-0.5">
               Reflective listening without questions, probing, or unsolicited advice.
             </div>
@@ -206,12 +206,12 @@ export default function ThoughtClarityPage() {
         </div>
 
         {mode === 'thought_clarity' && (
-          <label className="flex items-center gap-2 text-xs text-[#d5ede3] pt-1 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#efe8d6]/90 pt-1 cursor-pointer">
             <input
               type="checkbox"
               checked={includeNextStep}
               onChange={(e) => setIncludeNextStep(e.target.checked)}
-              className="rounded border-white/30"
+              className="rounded border-[rgba(239,232,214,0.3)]"
             />
             <span>Include one optional small next step (uncheck to decline advice)</span>
           </label>
@@ -219,8 +219,8 @@ export default function ThoughtClarityPage() {
       </div>
 
       {/* Input Form (bounded up to 3 turns to avoid rumination loops) */}
-      <form onSubmit={handleAnalyze} autoComplete="off" className="forest-glass p-5 space-y-4">
-        <label htmlFor="clarity-thought-input" className="block text-sm font-bold text-[#ecfdf5]">
+      <form onSubmit={handleAnalyze} autoComplete="off" className="earthy-paper-card p-5 space-y-4">
+        <label htmlFor="clarity-thought-input" className="block font-display text-base font-bold text-[#2b2a22]">
           What thought or worry feels heavy right now?
         </label>
         <textarea
@@ -233,11 +233,11 @@ export default function ThoughtClarityPage() {
           value={thought}
           onChange={(e) => setThought(e.target.value)}
           placeholder="e.g., My friend hasn't replied. Everyone probably dislikes me."
-          className="w-full px-4 py-3 rounded-2xl border border-white/15 bg-[#071f19]/60 text-sm text-[#ecfdf5] placeholder:text-[#a7c4b8]/70 focus:outline-none focus:ring-2 focus:ring-[#a3e635]"
+          className="earthy-paper-input w-full px-4 py-3 text-sm placeholder:font-display placeholder:italic"
         />
 
         {error && (
-          <div role="alert" className="p-3 rounded-xl bg-rose-500/20 border border-rose-300/40 text-xs text-rose-100">
+          <div role="alert" className="p-3 rounded-[8px] bg-[#7b3121] border border-[#b5653a]/60 text-xs text-[#efe8d6]">
             {error}
           </div>
         )}
@@ -246,7 +246,7 @@ export default function ThoughtClarityPage() {
           <button
             type="button"
             onClick={handleStopAndReset}
-            className="px-4 py-2 rounded-full border border-rose-300/35 bg-rose-500/15 hover:bg-rose-500/30 text-rose-100 text-xs font-bold"
+            className="px-4 py-2 rounded-[7px] border border-[#b5653a]/60 bg-[#3b211b] hover:bg-[#4e2a22] text-[#efe8d6] text-xs font-semibold"
           >
             Stop &amp; Clear
           </button>
@@ -254,7 +254,7 @@ export default function ThoughtClarityPage() {
           <button
             type="submit"
             disabled={!thought.trim() || loading || turnCount >= MAX_TURNS}
-            className="px-6 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] font-extrabold text-sm disabled:opacity-45 transition-colors"
+            className="earthy-btn-primary px-6 py-2.5 text-sm disabled:opacity-45"
           >
             {loading
               ? 'Organizing gently...'
@@ -271,47 +271,47 @@ export default function ThoughtClarityPage() {
       {result && (
         <section aria-label="Reflection output" className="forest-glass-strong p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#6ee7b7]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#b9bfa9]">
               {result.mode === 'just_listen' ? 'Listening alongside you' : 'Structured clarity breakdown'}
             </span>
-            <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-white/20 bg-white/10 text-[#ecfdf5]">
+            <span className="text-[11px] font-semibold uppercase px-2.5 py-0.5 rounded-full border border-[rgba(239,232,214,0.24)] bg-[#1f2a22] text-[#efe8d6]">
               {result.by === 'ai' ? 'AI' : 'Manual / Rules'}
             </span>
           </div>
 
           {result.possible_harm_note && (
-            <div role="note" className="rounded-2xl bg-amber-400/15 border border-amber-300/40 p-3.5 text-xs text-amber-100 leading-relaxed">
-              <strong className="block text-[#fef3c7] mb-0.5">Important support note:</strong>
+            <div role="note" className="rounded-[8px] bg-[#2f2b1f] border border-[#c9a227]/50 p-3.5 text-xs text-[#efe8d6] leading-relaxed">
+              <strong className="block text-[#d9b43a] mb-0.5">Important support note:</strong>
               {result.possible_harm_note}
             </div>
           )}
 
           {result.bounded_note && (
-            <div className="rounded-2xl bg-[#6ee7b7]/15 border border-[#6ee7b7]/35 p-3 text-xs text-[#d5ede3]">
+            <div className="rounded-[8px] bg-[#2a3a2f] border border-[#6b8f4e]/45 p-3 text-xs text-[#efe8d6]/90">
               {result.bounded_note}
             </div>
           )}
 
           <div className="space-y-3 text-sm">
-            <div className="rounded-2xl bg-[#071f19]/55 border border-white/12 p-3.5">
-              <div className="text-xs font-bold text-[#6ee7b7] mb-1">
+            <div className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-3.5">
+              <div className="text-xs font-semibold text-[#c78d62] mb-1">
                 1. What you reported happened
               </div>
-              <p className="text-[#ecfdf5]">{result.observation}</p>
+              <p className="text-[#efe8d6]">{result.observation}</p>
             </div>
 
-            <div className="rounded-2xl bg-[#071f19]/55 border border-white/12 p-3.5">
-              <div className="text-xs font-bold text-[#6ee7b7] mb-1">
+            <div className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-3.5">
+              <div className="text-xs font-semibold text-[#c78d62] mb-1">
                 2. {result.mode === 'just_listen' ? 'What this is carrying' : 'What your mind is interpreting right now'}
               </div>
-              <p className="text-[#ecfdf5]">{result.interpretation}</p>
+              <p className="text-[#efe8d6]">{result.interpretation}</p>
             </div>
 
-            <div className="rounded-2xl bg-[#071f19]/55 border border-white/12 p-3.5">
-              <div className="text-xs font-bold text-[#6ee7b7] mb-1">
+            <div className="rounded-[8px] bg-[#1f2a22] border border-[rgba(239,232,214,0.14)] p-3.5">
+              <div className="text-xs font-semibold text-[#c78d62] mb-1">
                 3. What remains uncertain
               </div>
-              <ul className="list-disc pl-5 space-y-1 text-[#d5ede3] text-xs sm:text-sm">
+              <ul className="list-disc pl-5 space-y-1 text-[#efe8d6]/90 text-xs sm:text-sm">
                 {result.uncertainties.map((u, idx) => (
                   <li key={idx}>{u}</li>
                 ))}
@@ -319,46 +319,46 @@ export default function ThoughtClarityPage() {
             </div>
 
             {result.mode === 'thought_clarity' && result.gentle_question && !skipQuestion && (
-              <div className="rounded-2xl bg-[#071f19]/65 border border-[#6ee7b7]/30 p-4 space-y-2.5">
+              <div className="earthy-paper-card p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#6ee7b7]">
+                  <span className="text-xs font-semibold text-[#7a3f20]">
                     4. Optional reflection question
                   </span>
                   <button
                     type="button"
                     onClick={() => setSkipQuestion(true)}
-                    className="text-xs text-[#a7c4b8] hover:text-[#ecfdf5] underline"
+                    className="text-xs text-[#6e6b58] hover:text-[#2b2a22] underline"
                   >
                     Skip question
                   </button>
                 </div>
-                <p className="text-[#ecfdf5] text-sm">{result.gentle_question}</p>
+                <p className="text-[#2b2a22] font-medium text-sm">{result.gentle_question}</p>
                 <textarea
                   autoComplete="off"
                   rows={2}
                   value={userReflectionNote}
                   onChange={(e) => setUserReflectionNote(e.target.value)}
                   placeholder="Optional personal note (leave blank if you prefer)..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b2a22] border border-white/15 text-xs text-[#ecfdf5]"
+                  className="earthy-paper-input w-full px-3 py-2 text-xs"
                 />
               </div>
             )}
 
             {result.mode === 'thought_clarity' && result.next_step && (
-              <div className="rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/35 p-3.5">
-                <div className="text-xs font-bold text-[#a3e635] mb-1">
+              <div className="rounded-[8px] bg-[#2a3a2f] border border-[#6b8f4e]/50 p-3.5">
+                <div className="text-xs font-semibold text-[#8aa66b] mb-1">
                   5. One manageable next step (optional)
                 </div>
-                <p className="text-[#ecfdf5] text-sm">{result.next_step}</p>
+                <p className="text-[#efe8d6] text-sm">{result.next_step}</p>
               </div>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/15">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[rgba(239,232,214,0.16)]">
             <button
               type="button"
               onClick={handleStopAndReset}
-              className="text-xs text-[#a7c4b8] hover:text-[#ecfdf5] underline"
+              className="text-xs text-[#b9bfa9] hover:text-[#efe8d6] underline"
             >
               Finish without saving
             </button>
@@ -367,7 +367,7 @@ export default function ThoughtClarityPage() {
               type="button"
               disabled={savingToPlaybook}
               onClick={handleSaveAndRateFeedback}
-              className="px-5 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] text-xs sm:text-sm font-extrabold disabled:opacity-50"
+              className="earthy-btn-primary px-5 py-2.5 text-xs sm:text-sm disabled:opacity-50"
             >
               {savingToPlaybook ? 'Saving...' : 'Save reflection & rate helpfulness →'}
             </button>

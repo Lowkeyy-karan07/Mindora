@@ -4,6 +4,7 @@ import React, { useEffect, useState, use, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Activity, ExerciseCustomization, Rating, Session } from '@/types';
+import { MindoraLeafMark, FernSprig, AcornMark } from '@/components/BotanicalMarks';
 
 interface PageProps {
   params: Promise<{ sessionId: string }>;
@@ -209,20 +210,20 @@ export default function ActivityPlayerPage({ params }: PageProps) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
-        <div className="w-9 h-9 border-3 border-[#6ee7b7] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
-        <p className="text-sm text-[#a7c4b8] font-medium">Preparing your quiet space...</p>
+        <div className="w-8 h-8 border-2 border-[#8aa66b] border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+        <p className="text-sm text-[#b9bfa9] font-medium">Preparing your quiet space...</p>
       </div>
     );
   }
 
   if (error || !activity || !session) {
     return (
-      <div className="max-w-md mx-auto my-12 p-6 forest-glass text-center space-y-4">
-        <h2 className="text-xl font-extrabold text-[#ecfdf5]">Activity Not Found</h2>
-        <p className="text-sm text-[#a7c4b8]">{error || 'Session could not be located.'}</p>
+      <div className="max-w-md mx-auto my-12 p-6 forest-glass text-left space-y-4">
+        <h2 className="text-xl font-bold text-[#efe8d6]">Activity Not Found</h2>
+        <p className="text-sm text-[#b9bfa9]">{error || 'Session could not be located.'}</p>
         <Link
           href="/"
-          className="inline-block px-5 py-2.5 bg-[#a3e635] text-[#0b2a22] rounded-full text-sm font-bold hover:bg-[#bef264]"
+          className="inline-block earthy-btn-primary px-5 py-2.5 text-sm font-bold"
         >
           Return to Check-in
         </Link>
@@ -233,38 +234,34 @@ export default function ActivityPlayerPage({ params }: PageProps) {
   // SCREEN 4: Feedback Screen
   if (isCompleted) {
     return (
-      <div className="max-w-lg mx-auto my-auto p-6 sm:p-8 forest-glass-strong shadow-2xl text-center space-y-6 mindora-page-enter">
-        <div className="w-14 h-14 rounded-2xl bg-[#6ee7b7]/20 border border-[#6ee7b7]/40 text-[#a3e635] mx-auto flex items-center justify-center">
-          <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4C8 8 6.5 11 6.5 14a5.5 5.5 0 0 0 11 0c0-3-1.5-6-5.5-10z" />
-            <path strokeLinecap="round" d="M12 9.5v8.5" stroke="#6ee7b7" />
-          </svg>
+      <div className="max-w-lg mx-auto my-auto p-6 sm:p-8 forest-glass-strong text-left space-y-6 mindora-page-enter">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b border-[rgba(239,232,214,0.14)]">
+          <div className="space-y-1">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#efe8d6]">
+              Activity Finished
+            </h2>
+            <p className="text-[#b9bfa9] text-sm sm:text-base">
+              Take a moment to notice how your body feels right now.
+            </p>
+          </div>
+          <MindoraLeafMark className="w-7 h-7 text-[#8aa66b] shrink-0" />
         </div>
 
-        <div className="space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#ecfdf5]">
-            Activity Finished
-          </h2>
-          <p className="text-[#a7c4b8] text-sm sm:text-base">
-            Take a moment to notice how your body feels right now.
-          </p>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-[24px] bg-[#071f19]/55 border border-white/15 space-y-4">
-          <p className="font-bold text-[#ecfdf5] text-base">
+        <div className="earthy-paper-card p-4 sm:p-5 space-y-4">
+          <p className="font-bold text-[#2b2a22] text-base">
             Was this activity helpful?
           </p>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             <button
               type="button"
               disabled={submittingFeedback}
               onClick={() => handleFeedback('yes')}
-              className={`p-4 rounded-[22px] border border-[#a3e635]/45 bg-[#a3e635]/15 hover:bg-[#a3e635]/25 text-[#ecfdf5] font-bold text-sm sm:text-base transition-all motion-safe:hover:-translate-y-1 motion-safe:active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] flex flex-col items-center gap-1.5 disabled:opacity-60 ${
-                selectedRating === 'yes' ? 'ring-2 ring-[#a3e635] mindora-bounce-once' : ''
+              className={`p-3.5 rounded-[6px] border-[1.5px] bg-[#f1ead8] hover:bg-[#e5dec8] text-[#2b2a22] font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] flex flex-col items-center gap-1.5 disabled:opacity-60 cursor-pointer ${
+                selectedRating === 'yes' ? 'border-[#6b8f4e] bg-[#e2e7d5] mindora-bounce-once' : 'border-[#5a4632]/35'
               }`}
             >
-              <span className="text-2xl" aria-hidden="true">🌿</span>
+              <FernSprig className="w-6 h-6 text-[#6b8f4e]" />
               <span>Yes</span>
             </button>
 
@@ -272,11 +269,11 @@ export default function ActivityPlayerPage({ params }: PageProps) {
               type="button"
               disabled={submittingFeedback}
               onClick={() => handleFeedback('a_little')}
-              className={`p-4 rounded-[22px] border border-amber-300/45 bg-amber-400/15 hover:bg-amber-400/25 text-[#ecfdf5] font-bold text-sm sm:text-base transition-all motion-safe:hover:-translate-y-1 motion-safe:active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 flex flex-col items-center gap-1.5 disabled:opacity-60 ${
-                selectedRating === 'a_little' ? 'ring-2 ring-amber-300 mindora-bounce-once' : ''
+              className={`p-3.5 rounded-[6px] border-[1.5px] bg-[#f1ead8] hover:bg-[#e5dec8] text-[#2b2a22] font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] flex flex-col items-center gap-1.5 disabled:opacity-60 cursor-pointer ${
+                selectedRating === 'a_little' ? 'border-[#c9a227] bg-[#efe5c8] mindora-bounce-once' : 'border-[#5a4632]/35'
               }`}
             >
-              <span className="text-2xl" aria-hidden="true">🌤️</span>
+              <AcornMark className="w-6 h-6 text-[#c9a227]" />
               <span>A little</span>
             </button>
 
@@ -284,42 +281,42 @@ export default function ActivityPlayerPage({ params }: PageProps) {
               type="button"
               disabled={submittingFeedback}
               onClick={() => handleFeedback('no')}
-              className={`p-4 rounded-[22px] border border-white/20 bg-white/[0.08] hover:bg-white/[0.15] text-[#ecfdf5] font-bold text-sm sm:text-base transition-all motion-safe:hover:-translate-y-1 motion-safe:active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6ee7b7] flex flex-col items-center gap-1.5 disabled:opacity-60 ${
-                selectedRating === 'no' ? 'ring-2 ring-white/50 mindora-bounce-once' : ''
+              className={`p-3.5 rounded-[6px] border-[1.5px] bg-[#f1ead8] hover:bg-[#e5dec8] text-[#2b2a22] font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] flex flex-col items-center gap-1.5 disabled:opacity-60 cursor-pointer ${
+                selectedRating === 'no' ? 'border-[#964f29] bg-[#ead9ce] mindora-bounce-once' : 'border-[#5a4632]/35'
               }`}
             >
-              <span className="text-2xl" aria-hidden="true">☁️</span>
+              <MindoraLeafMark className="w-6 h-6 text-[#5a4632]" />
               <span>No</span>
             </button>
           </div>
 
           {selectedRating ? (
-            <p role="status" className="text-xs font-semibold text-[#a3e635]">
+            <p role="status" className="text-xs font-bold text-[#4e6a37]">
               Thank you — your feedback quietly shapes what Mindora suggests next.
             </p>
           ) : (
-            <p className="text-[11px] text-[#a7c4b8]">
+            <p className="text-xs text-[#5a4632]">
               Your feedback quietly guides future recommendations.
             </p>
           )}
 
-          {/* Optional extra context fields (completely optional, collapsed by default) */}
-          <div className="pt-2 border-t border-white/10 text-left">
+          {/* Optional extra context fields */}
+          <div className="pt-2 border-t border-[#5a4632]/20 text-left">
             <button
               type="button"
               onClick={() => setShowOptionalFeedback((prev) => !prev)}
               aria-expanded={showOptionalFeedback}
-              className="text-xs font-semibold text-[#6ee7b7] hover:text-[#a3e635] flex items-center gap-1.5"
+              className="text-xs font-bold text-[#5a4632] hover:text-[#2b2a22] underline flex items-center gap-1.5"
             >
               <span>{showOptionalFeedback ? '▾' : '▸'}</span>
               <span>Optional details (distress 0–10, discomfort, return check-in)</span>
             </button>
 
             {showOptionalFeedback && (
-              <div className="mt-3 space-y-3 text-xs bg-[#071f19]/60 border border-white/10 rounded-2xl p-3.5">
+              <div className="mt-3 space-y-3 text-xs bg-[#e8dec7] border border-[#5a4632]/25 rounded-[6px] p-3.5 text-[#2b2a22]">
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="space-y-1 block">
-                    <span className="text-[#a7c4b8] block">Distress before (0–10)</span>
+                    <span className="text-[#5a4632] font-semibold block">Distress before (0–10)</span>
                     <input
                       type="number"
                       min={0}
@@ -327,11 +324,11 @@ export default function ActivityPlayerPage({ params }: PageProps) {
                       value={distressBefore}
                       onChange={(e) => setDistressBefore(e.target.value)}
                       placeholder="Optional"
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-[#0b2a22] border border-white/20 text-[#ecfdf5]"
+                      className="w-full px-2.5 py-1.5 rounded-[4px] bg-[#f1ead8] border border-[#5a4632]/35 text-[#2b2a22]"
                     />
                   </label>
                   <label className="space-y-1 block">
-                    <span className="text-[#a7c4b8] block">Distress after (0–10)</span>
+                    <span className="text-[#5a4632] font-semibold block">Distress after (0–10)</span>
                     <input
                       type="number"
                       min={0}
@@ -339,13 +336,13 @@ export default function ActivityPlayerPage({ params }: PageProps) {
                       value={distressAfter}
                       onChange={(e) => setDistressAfter(e.target.value)}
                       placeholder="Optional"
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-[#0b2a22] border border-white/20 text-[#ecfdf5]"
+                      className="w-full px-2.5 py-1.5 rounded-[4px] bg-[#f1ead8] border border-[#5a4632]/35 text-[#2b2a22]"
                     />
                   </label>
                 </div>
 
                 <label className="space-y-1 block">
-                  <span className="text-[#a7c4b8] block">Which concern did it help? (optional)</span>
+                  <span className="text-[#5a4632] font-semibold block">Which concern did it help? (optional)</span>
                   <input
                     type="text"
                     maxLength={100}
@@ -353,26 +350,26 @@ export default function ActivityPlayerPage({ params }: PageProps) {
                     value={helpedConcern}
                     onChange={(e) => setHelpedConcern(e.target.value)}
                     placeholder="e.g. Exam stress, restlessness"
-                    className="w-full px-2.5 py-1.5 rounded-xl bg-[#0b2a22] border border-white/20 text-[#ecfdf5]"
+                    className="w-full px-2.5 py-1.5 rounded-[4px] bg-[#f1ead8] border border-[#5a4632]/35 text-[#2b2a22]"
                   />
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer text-[#ecfdf5]">
+                <label className="flex items-center gap-2 cursor-pointer text-[#2b2a22]">
                   <input
                     type="checkbox"
                     checked={uncomfortable}
                     onChange={(e) => setUncomfortable(e.target.checked)}
-                    className="rounded border-white/30"
+                    className="rounded border-[#5a4632]"
                   />
                   <span>This exercise felt uncomfortable (avoid recommending automatically)</span>
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer text-[#ecfdf5]">
+                <label className="flex items-center gap-2 cursor-pointer text-[#2b2a22]">
                   <input
                     type="checkbox"
                     checked={scheduleFollowup}
                     onChange={(e) => setScheduleFollowup(e.target.checked)}
-                    className="rounded border-white/30"
+                    className="rounded border-[#5a4632]"
                   />
                   <span>Ask again inside Mindora when I return in ~15–20 min</span>
                 </label>
@@ -386,7 +383,7 @@ export default function ActivityPlayerPage({ params }: PageProps) {
             type="button"
             disabled={submittingFeedback}
             onClick={() => router.push('/dashboard')}
-            className="text-xs text-[#a7c4b8] hover:text-[#ecfdf5] underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] rounded"
+            className="text-xs text-[#b9bfa9] hover:text-[#efe8d6] underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
           >
             Skip feedback and view dashboard
           </button>
@@ -399,12 +396,12 @@ export default function ActivityPlayerPage({ params }: PageProps) {
   return (
     <div className="space-y-6 flex-1 flex flex-col justify-between mindora-page-enter">
       {/* Top Header Bar with Prominent ALWAYS-VISIBLE STOP BUTTON */}
-      <div className="flex items-center justify-between pb-4 border-b border-white/15">
+      <div className="flex items-center justify-between pb-4 border-b border-[rgba(239,232,214,0.14)]">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#6ee7b7]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#8aa66b]">
             {activity.type} practice
           </span>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#ecfdf5] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#efe8d6] tracking-tight">
             {activity.title}
           </h1>
         </div>
@@ -413,10 +410,10 @@ export default function ActivityPlayerPage({ params }: PageProps) {
         <button
           type="button"
           onClick={() => setShowStopConfirm(true)}
-          className="px-4 py-2 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 border border-rose-300/40 font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+          className="px-4 py-2 rounded-[6px] bg-[#5a4632] hover:bg-[#964f29] text-[#efe8d6] border border-[#b5653a] font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] cursor-pointer"
           aria-label="Stop activity"
         >
-          <span className="w-2.5 h-2.5 rounded-xs bg-rose-300" aria-hidden="true" />
+          <span className="w-2.5 h-2.5 rounded-[2px] bg-[#efe8d6]" aria-hidden="true" />
           <span>Stop</span>
         </button>
       </div>
@@ -463,13 +460,13 @@ export default function ActivityPlayerPage({ params }: PageProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="stop-dialog-title"
-          className="fixed inset-0 z-50 bg-[#041410]/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#151d17]/85 flex items-center justify-center p-4"
         >
-          <div className="bg-[#0e352b] border border-white/20 rounded-[28px] p-6 max-w-sm w-full space-y-4 shadow-2xl text-[#ecfdf5]">
-            <h3 id="stop-dialog-title" className="text-lg font-extrabold text-[#ecfdf5]">
+          <div className="bg-[#26352b] border-[1.5px] border-[rgba(239,232,214,0.28)] rounded-[8px] p-6 max-w-sm w-full space-y-4 text-[#efe8d6]">
+            <h3 id="stop-dialog-title" className="text-lg font-bold text-[#efe8d6]">
               Stop this practice?
             </h3>
-            <p className="text-sm text-[#a7c4b8] leading-relaxed">
+            <p className="text-sm text-[#b9bfa9] leading-relaxed">
               You can stop anytime without pressure. Would you like to continue or end this practice?
             </p>
             <div className="flex flex-col gap-2 pt-2">
@@ -477,14 +474,14 @@ export default function ActivityPlayerPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setShowStopConfirm(false)}
-                  className="flex-1 py-2.5 px-4 rounded-full border border-white/20 bg-white/10 text-[#ecfdf5] font-semibold text-sm hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+                  className="flex-1 py-2.5 px-4 earthy-btn-secondary font-semibold text-sm cursor-pointer"
                 >
                   Continue
                 </button>
                 <button
                   type="button"
                   onClick={() => handleStop(false)}
-                  className="flex-1 py-2.5 px-4 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                  className="flex-1 py-2.5 px-4 earthy-btn-primary font-bold text-sm cursor-pointer"
                 >
                   End Now
                 </button>
@@ -492,7 +489,7 @@ export default function ActivityPlayerPage({ params }: PageProps) {
               <button
                 type="button"
                 onClick={() => handleStop(true)}
-                className="w-full py-2 px-4 rounded-full border border-rose-300/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-100 text-xs font-semibold"
+                className="w-full py-2 px-4 rounded-[6px] border border-[#b5653a]/60 bg-[#5a4632]/40 hover:bg-[#5a4632]/70 text-[#efe8d6] text-xs font-semibold cursor-pointer"
               >
                 End &amp; mark uncomfortable (avoid automatically)
               </button>
@@ -603,20 +600,24 @@ function BreathingPlayer({
   const ringDashOffset = ringCircumference * (1 - phaseProgress);
   const leavesOpen = currentStep.scaleClass !== 'scale-90';
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('mindora-breath-phase', { detail: leavesOpen }));
+  }, [leavesOpen]);
+
   return (
     <div className="w-full flex flex-col items-center justify-center space-y-8 my-auto">
-      {/* Layered-Leaf Breathing Visual + SVG Countdown Ring */}
+      {/* Concentric Tree-Ring & Layered Botanical Leaf Breathing Visual (no neon/glow) */}
       <div className="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
-        {/* Background leaf bloom layers behind the breathing orb that open on inhale & close on exhale */}
+        {/* Background leaf petals opening on inhale & closing on exhale */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
         >
           {[
-            { angle: -52, color: 'rgba(110, 231, 183, 0.24)', stroke: 'rgba(110, 231, 183, 0.45)', dist: 54 },
-            { angle: 52, color: 'rgba(110, 231, 183, 0.24)', stroke: 'rgba(110, 231, 183, 0.45)', dist: 54 },
-            { angle: -24, color: 'rgba(163, 230, 53, 0.2)', stroke: 'rgba(163, 230, 53, 0.45)', dist: 46 },
-            { angle: 24, color: 'rgba(163, 230, 53, 0.2)', stroke: 'rgba(163, 230, 53, 0.45)', dist: 46 },
+            { angle: -52, fill: 'rgba(107, 143, 78, 0.24)', stroke: 'rgba(138, 166, 107, 0.55)', dist: 50 },
+            { angle: 52, fill: 'rgba(107, 143, 78, 0.24)', stroke: 'rgba(138, 166, 107, 0.55)', dist: 50 },
+            { angle: -24, fill: 'rgba(181, 101, 58, 0.16)', stroke: 'rgba(181, 101, 58, 0.45)', dist: 42 },
+            { angle: 24, fill: 'rgba(181, 101, 58, 0.16)', stroke: 'rgba(181, 101, 58, 0.45)', dist: 42 },
           ].map((leaf, i) => (
             <svg
               key={i}
@@ -625,14 +626,14 @@ function BreathingPlayer({
               style={{
                 transitionDuration: `${currentStep.duration}s`,
                 transform: leavesOpen
-                  ? `rotate(${leaf.angle}deg) translateY(-${leaf.dist}px) scale(1.12)`
-                  : `rotate(${leaf.angle * 0.25}deg) translateY(-12px) scale(0.76)`,
+                  ? `rotate(${leaf.angle}deg) translateY(-${leaf.dist}px) scale(1.1)`
+                  : `rotate(${leaf.angle * 0.25}deg) translateY(-10px) scale(0.76)`,
               }}
               fill="none"
             >
               <path
                 d="M40 8C58 34 66 64 66 94C66 116 54 130 40 134C26 130 14 116 14 94C14 64 22 34 40 8Z"
-                fill={leaf.color}
+                fill={leaf.fill}
                 stroke={leaf.stroke}
                 strokeWidth="1.5"
               />
@@ -641,13 +642,6 @@ function BreathingPlayer({
           ))}
         </div>
 
-        {/* Ambient forest glow */}
-        <div
-          aria-hidden="true"
-          className={`absolute inset-6 rounded-full bg-[#6ee7b7]/15 blur-2xl transition-transform ease-in-out motion-reduce:transition-none motion-reduce:transform-none ${currentStep.scaleClass}`}
-          style={{ transitionDuration: `${currentStep.duration}s` }}
-        />
-
         {/* Countdown Ring */}
         <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 260 260" aria-hidden="true">
           <circle
@@ -655,16 +649,16 @@ function BreathingPlayer({
             cy="130"
             r={ringRadius}
             fill="none"
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth="6"
+            stroke="rgba(239,232,214,0.14)"
+            strokeWidth="5"
           />
           <circle
             cx="130"
             cy="130"
             r={ringRadius}
             fill="none"
-            stroke="#a3e635"
-            strokeWidth="6"
+            stroke="#c9a227"
+            strokeWidth="5"
             strokeLinecap="round"
             strokeDasharray={ringCircumference}
             strokeDashoffset={ringDashOffset}
@@ -672,50 +666,40 @@ function BreathingPlayer({
           />
         </svg>
 
-        {/* Original Layered-Leaf Botanical Bloom (expands/holds/contracts) */}
+        {/* Concentric Tree-Ring Circles (expand & contract calmly in moss & bark tones) */}
         <div
           aria-hidden="true"
           className={`relative z-10 w-48 h-48 flex items-center justify-center transition-transform ease-in-out motion-reduce:transition-none motion-reduce:transform-none ${currentStep.scaleClass}`}
           style={{ transitionDuration: `${currentStep.duration}s` }}
         >
           <svg className="w-full h-full" viewBox="0 0 200 200" fill="none">
-            {/* Four overlapping translucent leaves */}
+            <circle cx="100" cy="100" r="88" stroke="#6b8f4e" strokeOpacity="0.45" strokeWidth="1.6" />
+            <circle cx="100" cy="100" r="76" stroke="#8aa66b" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="6 4" />
+            <circle cx="100" cy="100" r="64" stroke="#b5653a" strokeOpacity="0.4" strokeWidth="1.4" />
             <path
               d="M100 18C124 46 132 72 132 100C132 128 124 154 100 182C76 154 68 128 68 100C68 72 76 46 100 18Z"
-              fill="rgba(110, 231, 183, 0.22)"
-              stroke="rgba(110, 231, 183, 0.55)"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M100 18C124 46 132 72 132 100C132 128 124 154 100 182C76 154 68 128 68 100C68 72 76 46 100 18Z"
-              transform="rotate(45 100 100)"
-              fill="rgba(163, 230, 53, 0.16)"
-              stroke="rgba(163, 230, 53, 0.45)"
+              fill="rgba(107, 143, 78, 0.2)"
+              stroke="#8aa66b"
+              strokeOpacity="0.65"
               strokeWidth="1.5"
             />
             <path
               d="M100 18C124 46 132 72 132 100C132 128 124 154 100 182C76 154 68 128 68 100C68 72 76 46 100 18Z"
               transform="rotate(90 100 100)"
-              fill="rgba(110, 231, 183, 0.18)"
-              stroke="rgba(110, 231, 183, 0.45)"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M100 18C124 46 132 72 132 100C132 128 124 154 100 182C76 154 68 128 68 100C68 72 76 46 100 18Z"
-              transform="rotate(135 100 100)"
-              fill="rgba(236, 253, 245, 0.1)"
-              stroke="rgba(236, 253, 245, 0.35)"
+              fill="rgba(138, 166, 107, 0.16)"
+              stroke="#8aa66b"
+              strokeOpacity="0.5"
               strokeWidth="1.5"
             />
           </svg>
         </div>
 
-        {/* Central Phase Readout */}
-        <div className="absolute z-20 w-32 h-32 rounded-full bg-[#0b2a22]/90 backdrop-blur-md border border-white/25 shadow-xl flex flex-col items-center justify-center text-center p-3">
-          <span className="text-xs uppercase tracking-wider font-extrabold text-[#6ee7b7] mb-0.5">
+        {/* Central Matte Phase Readout */}
+        <div className="absolute z-20 w-32 h-32 rounded-full bg-[#26352b] border-2 border-[#8aa66b]/55 flex flex-col items-center justify-center text-center p-3">
+          <span className="text-xs uppercase tracking-wider font-bold text-[#8aa66b] mb-0.5">
             {currentStep.label}
           </span>
-          <span className="text-4xl font-black text-[#ecfdf5] tabular-nums">
+          <span className="font-display text-4xl font-bold text-[#efe8d6] tabular-nums">
             {stepSecondsLeft}
           </span>
         </div>
@@ -725,17 +709,17 @@ function BreathingPlayer({
       <div className="text-center space-y-4">
         <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
           {customization?.discreet_mode && (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#6ee7b7]/15 border border-[#6ee7b7]/35 text-[#6ee7b7] font-semibold">
+            <span className="px-2.5 py-0.5 rounded-[4px] bg-[#2a3a2f] border border-[#8aa66b]/45 text-[#8aa66b] font-semibold">
               Quiet / discreet pacing
             </span>
           )}
-          <span className="text-sm font-semibold text-[#a7c4b8] tabular-nums">
-            Remaining: <span className="text-[#ecfdf5]">{formatTime(totalSecondsLeft)}</span>
+          <span className="text-sm font-semibold text-[#b9bfa9] tabular-nums">
+            Remaining: <span className="text-[#efe8d6]">{formatTime(totalSecondsLeft)}</span>
           </span>
         </div>
 
         {(customization?.optional_steps?.[0] || activity.safety_considerations?.[0]) && (
-          <p className="text-xs text-[#a7c4b8] max-w-md mx-auto">
+          <p className="text-xs text-[#b9bfa9] max-w-md mx-auto">
             {customization?.optional_steps?.[0] || activity.safety_considerations?.[0]}
           </p>
         )}
@@ -744,7 +728,7 @@ function BreathingPlayer({
           <button
             type="button"
             onClick={() => setIsPaused(!isPaused)}
-            className="px-5 py-2.5 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-[#ecfdf5] font-semibold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+            className="earthy-btn-secondary px-5 py-2.5 font-semibold text-sm cursor-pointer"
           >
             {isPaused ? 'Resume' : 'Pause'}
           </button>
@@ -752,7 +736,7 @@ function BreathingPlayer({
           <button
             type="button"
             onClick={onComplete}
-            className="px-6 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] font-extrabold text-sm transition-colors shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+            className="earthy-btn-primary px-6 py-2.5 font-bold text-sm cursor-pointer"
           >
             Finish Early
           </button>
@@ -822,8 +806,8 @@ function GroundingPlayer({
   return (
     <div className="w-full max-w-lg mx-auto flex flex-col space-y-6 my-auto">
       {/* Progress Dots */}
-      <div className="flex items-center justify-between text-xs font-bold text-[#a7c4b8]">
-        <span className="text-[#ecfdf5]">
+      <div className="flex items-center justify-between text-xs font-bold text-[#b9bfa9]">
+        <span className="text-[#efe8d6]">
           Step {currentStepIndex + 1} of {steps.length}
         </span>
         <div className="flex gap-1.5" aria-label="Step progress">
@@ -833,31 +817,29 @@ function GroundingPlayer({
               type="button"
               aria-label={`Go to step ${idx + 1}`}
               onClick={() => setCurrentStepIndex(idx)}
-              className={`h-2 rounded-full transition-all motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] ${
+              className={`h-2 rounded-[2px] transition-all motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] ${
                 idx === currentStepIndex
-                  ? 'w-7 bg-[#a3e635]'
+                  ? 'w-7 bg-[#b5653a]'
                   : idx < currentStepIndex
-                  ? 'w-2.5 bg-[#6ee7b7]'
-                  : 'w-2.5 bg-white/20'
+                  ? 'w-2.5 bg-[#8aa66b]'
+                  : 'w-2.5 bg-[rgba(239,232,214,0.2)]'
               }`}
             />
           ))}
         </div>
       </div>
 
-      {/* Swipeable Step Content Card */}
+      {/* Swipeable Paper Step Content Card */}
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="forest-glass-strong p-6 sm:p-8 shadow-xl min-h-[220px] flex flex-col justify-center text-center space-y-4 select-none"
+        className="earthy-paper-card p-6 sm:p-8 min-h-[220px] flex flex-col justify-center text-left space-y-4 select-none"
       >
-        <div className="mx-auto w-12 h-12 rounded-2xl bg-[#6ee7b7]/15 border border-[#6ee7b7]/35 flex items-center justify-center text-2xl" aria-hidden="true">
-          🌿
-        </div>
-        <p className="text-lg sm:text-xl font-semibold text-[#ecfdf5] leading-relaxed">
+        <FernSprig className="w-7 h-7 text-[#6b8f4e]" />
+        <p className="text-lg sm:text-xl font-medium text-[#2b2a22] leading-relaxed">
           {steps[currentStepIndex]}
         </p>
-        <span className="text-[11px] text-[#a7c4b8] sm:hidden">
+        <span className="text-xs text-[#5a4632] sm:hidden">
           Swipe card left or right, or tap buttons below
         </span>
       </div>
@@ -868,7 +850,7 @@ function GroundingPlayer({
           type="button"
           onClick={handleBack}
           disabled={isFirst}
-          className="px-5 py-2.5 rounded-full border border-white/20 bg-white/10 text-[#ecfdf5] font-semibold text-sm hover:bg-white/20 disabled:opacity-30 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+          className="earthy-btn-secondary px-5 py-2.5 font-semibold text-sm disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
         >
           ← Back
         </button>
@@ -876,7 +858,7 @@ function GroundingPlayer({
         <button
           type="button"
           onClick={handleNext}
-          className="px-6 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] font-extrabold text-sm transition-colors shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+          className="earthy-btn-primary px-6 py-2.5 font-bold text-sm cursor-pointer"
         >
           {isLast ? 'Complete Practice →' : 'Next Step →'}
         </button>
@@ -886,7 +868,7 @@ function GroundingPlayer({
 }
 
 // ------------------------------------------------------------- //
-// SUB-PLAYER 3: Journaling Player (With Save Confirmation)
+// SUB-PLAYER 3: Journaling Player (Cream Notebook Field)
 // ------------------------------------------------------------- //
 function JournalingPlayer({
   sessionId,
@@ -935,22 +917,22 @@ function JournalingPlayer({
   return (
     <div className="w-full max-w-lg mx-auto flex flex-col space-y-5 my-auto">
       {/* Prompt Card */}
-      <div className="forest-glass p-5 border border-[#6ee7b7]/35 space-y-1.5">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#6ee7b7]">
+      <div className="forest-glass p-5 space-y-1.5">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#8aa66b]">
           Reflective Prompt
         </span>
-        <p className="text-sm sm:text-base font-semibold text-[#ecfdf5] leading-relaxed">
+        <p className="font-display text-base sm:text-lg font-semibold text-[#efe8d6] leading-relaxed">
           {prompt}
         </p>
         {customization?.contextual_example && (
-          <p className="text-xs text-[#a7c4b8] pt-1">
+          <p className="text-xs text-[#b9bfa9] pt-1">
             {customization.contextual_example}
           </p>
         )}
       </div>
 
-      {/* Journal Textarea */}
-      <div className="forest-glass p-4 space-y-2">
+      {/* Cream Paper Journal Textarea */}
+      <div className="earthy-paper-card p-4 space-y-2">
         <textarea
           name="journal-entry"
           autoComplete="off"
@@ -962,17 +944,17 @@ function JournalingPlayer({
             if (savedNotice) setSavedNotice(false);
           }}
           placeholder="Write freely here. This entry is stored privately on your device and will never be shared..."
-          className="w-full p-4 rounded-2xl border border-white/15 bg-[#071f19]/60 placeholder:text-[#a7c4b8]/75 text-[#ecfdf5] text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#a3e635] focus:border-transparent transition-all resize-none"
+          className="w-full p-3.5 earthy-paper-input text-base resize-none"
         />
-        <div className="flex justify-between items-center text-xs text-[#a7c4b8] px-1">
+        <div className="flex justify-between items-center text-xs text-[#5a4632] px-1">
           <span>
             {savedNotice ? (
-              <span className="text-[#a3e635] font-semibold">✓ Saved privately to your device</span>
+              <span className="text-[#4e6a37] font-bold">✓ Saved privately to your device</span>
             ) : (
               'Stored privately on your device'
             )}
           </span>
-          <span className="tabular-nums">{text.length} characters</span>
+          <span className="tabular-nums font-semibold">{text.length} characters</span>
         </div>
       </div>
 
@@ -981,7 +963,7 @@ function JournalingPlayer({
         <button
           type="button"
           onClick={onComplete}
-          className="text-xs text-[#a7c4b8] hover:text-[#ecfdf5] underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] rounded"
+          className="text-xs text-[#b9bfa9] hover:text-[#efe8d6] underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] rounded-xs"
         >
           Skip writing and finish
         </button>
@@ -990,7 +972,7 @@ function JournalingPlayer({
           type="button"
           disabled={saving}
           onClick={handleSave}
-          className="px-6 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] font-extrabold text-sm transition-colors shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635] disabled:opacity-50"
+          className="earthy-btn-primary px-6 py-2.5 font-bold text-sm cursor-pointer disabled:opacity-50"
         >
           {saving ? 'Saving...' : 'Save & Finish →'}
         </button>
@@ -1055,36 +1037,36 @@ function BreakPlayer({
       <div className="forest-glass-strong p-6 w-full flex flex-col items-center space-y-2">
         <div className="relative w-36 h-36 flex items-center justify-center">
           <svg className="w-full h-full -rotate-90" viewBox="0 0 132 132" aria-hidden="true">
-            <circle cx="66" cy="66" r={radius} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="6" />
+            <circle cx="66" cy="66" r={radius} fill="none" stroke="rgba(239,232,214,0.16)" strokeWidth="5" />
             <circle
               cx="66"
               cy="66"
               r={radius}
               fill="none"
-              stroke="#a3e635"
-              strokeWidth="6"
+              stroke="#c9a227"
+              strokeWidth="5"
               strokeLinecap="round"
               strokeDasharray={circ}
               strokeDashoffset={dashOffset}
               className="transition-all duration-700 linear motion-reduce:transition-none"
             />
           </svg>
-          <div className="absolute text-3xl sm:text-4xl font-black text-[#ecfdf5] tabular-nums">
+          <div className="font-display absolute text-3xl sm:text-4xl font-bold text-[#efe8d6] tabular-nums">
             {formatTime(secondsLeft)}
           </div>
         </div>
-        <p className="text-xs text-[#6ee7b7] font-bold uppercase tracking-wider">Break in progress</p>
+        <p className="text-xs text-[#8aa66b] font-bold uppercase tracking-wider">Break in progress</p>
       </div>
 
-      {/* Suggestions List */}
-      <div className="forest-glass p-5 text-left w-full space-y-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#6ee7b7]">
+      {/* Suggestions Paper Card */}
+      <div className="earthy-paper-card p-5 text-left w-full space-y-3">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#5a4632]">
           Gentle Suggestions
         </span>
-        <ul className="space-y-2 text-sm text-[#ecfdf5]">
+        <ul className="space-y-2 text-sm text-[#2b2a22]">
           {suggestions.map((step, idx) => (
             <li key={idx} className="flex items-start gap-2.5">
-              <span className="text-[#a3e635] font-bold" aria-hidden="true">•</span>
+              <span className="text-[#964f29] font-bold" aria-hidden="true">•</span>
               <span>{step}</span>
             </li>
           ))}
@@ -1096,7 +1078,7 @@ function BreakPlayer({
         <button
           type="button"
           onClick={() => setIsPaused(!isPaused)}
-          className="px-5 py-2.5 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-[#ecfdf5] font-semibold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+          className="earthy-btn-secondary px-5 py-2.5 font-semibold text-sm cursor-pointer"
         >
           {isPaused ? 'Resume' : 'Pause'}
         </button>
@@ -1104,7 +1086,7 @@ function BreakPlayer({
         <button
           type="button"
           onClick={onComplete}
-          className="px-6 py-2.5 rounded-full bg-[#a3e635] hover:bg-[#bef264] text-[#0b2a22] font-extrabold text-sm transition-colors shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a3e635]"
+          className="earthy-btn-primary px-6 py-2.5 font-bold text-sm cursor-pointer"
         >
           Finish Break Early →
         </button>
